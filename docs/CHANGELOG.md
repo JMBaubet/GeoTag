@@ -42,6 +42,8 @@
   autorisés dans le libellé et la couleur.
 - Le curseur de zoom s'applique aussi aux six aperçus damier/blanc, avec un
   redimensionnement SVG net (pas de `transform` CSS pixelisé).
+- Le slug de base et le slug complet suivent automatiquement le texte ; une
+  saisie manuelle du slug est remplacée à la prochaine modification du texte.
 
 ### Supprimé
 

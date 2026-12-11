@@ -9,6 +9,7 @@ de fichiers partagés avec VisuGPS2.
 
 - Édition d'étiquettes : texte, palette Material Design, icône locale ou
   Material Design Icons (7 000+), variantes **centre / gauche / droite**.
+  Le slug de base et le slug complet suivent automatiquement le texte.
 - Prévisualisation sur carte Mapbox satellite + terrain 3D (token public requis),
   avec repli procédural hors ligne ; le widget token se masque une fois la
   carte chargée.

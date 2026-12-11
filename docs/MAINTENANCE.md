@@ -47,6 +47,10 @@ est `<libellé>__<couleur>__<intensité>__<orientation>.svg`
 `FIELD_SEP` et cette fonction ; les commandes Rust acceptent tout nom `.svg`
 valide. Vérifier ensuite les fichiers écrits et le watcher.
 
+Le slug de base (`#in-slug`) est recalculé à chaque modification du texte ; le
+slug complet et le nom de fichier suivent. Une saisie manuelle du slug est
+écrasée à la prochaine modification du texte.
+
 ### Ajouter un champ dans la barre latérale
 
 Ajouter le champ dans un `<fieldset>`, l'inclure dans `readOptions()` si sa

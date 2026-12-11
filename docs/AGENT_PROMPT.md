@@ -64,6 +64,8 @@ temps réel.
   conservé.
 - Nommage des fichiers : `<libellé>__<couleur>__<intensité>__<orientation>.svg`,
   séparateur `__` ; les `-` restent autorisés dans le libellé et la couleur.
+- Le slug de base et le slug complet suivent le texte à chaque frappe ; une
+  saisie manuelle du slug est remplacée à la modification suivante.
 - Token Mapbox masqué (`type="password"`), copie/coupe/menu contextuel
   bloqués ; le widget token disparaît quand Mapbox est chargé et réapparaît si
   le token est refusé ; il reste stocké dans `localStorage`.

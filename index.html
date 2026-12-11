@@ -1814,7 +1814,6 @@ ${inner}
 
     const $ = id => document.getElementById(id);
 
-    let slugTouched = false;
     let currentMdiName = null;
     let currentMdiPath = null;
     let mdiPendingName = null;
@@ -2658,7 +2657,6 @@ ${inner}
         $('in-icon').value = p.icon;
         $('in-iconcolor').value = p.iconColor;
         $('in-textcolor').value = 'auto';
-        slugTouched = true;
         currentMdiName = null; currentMdiPath = null;
         $('in-icon-mdi-name').value = '';
         $('icon-status').textContent = 'Aucune icône MDI chargée';
@@ -2687,10 +2685,11 @@ ${inner}
     });
 
     $('in-text').addEventListener('input', () => {
-      if (!slugTouched) $('in-slug').value = slugify($('in-text').value);
+      // Le slug de base et le slug complet suivent toujours le texte.
+      $('in-slug').value = slugify($('in-text').value);
       render();
     });
-    $('in-slug').addEventListener('input', () => { slugTouched = true; render(); });
+    $('in-slug').addEventListener('input', () => { render(); });
 
     document.querySelectorAll('input[name=variant]')
       .forEach(r => r.addEventListener('change', render));
