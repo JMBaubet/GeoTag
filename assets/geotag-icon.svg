@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    Identité GeoTag : une étiquette de carte (bulle à pointe) posée sur un
+    fond sombre, avec une montagne blanche et un point de localisation rouge.
+    Source vectorielle officielle, rastérisée par scripts/render-icon.mjs.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c2128"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#64b5f6"/>
+      <stop offset="0.45" stop-color="#2196f3"/>
+      <stop offset="1" stop-color="#1f6feb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond : carré arrondi sombre avec liseré -->
+  <rect x="40" y="40" width="944" height="944" rx="208" fill="url(#bg)"/>
+  <rect x="52" y="52" width="920" height="920" rx="198" fill="none" stroke="#30363d" stroke-width="8"/>
+  <circle cx="512" cy="470" r="340" fill="#1f6feb" opacity="0.12"/>
+
+  <!-- Ombre portée simulée (compatible rastériseurs sans filtres) -->
+  <path
+    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
+    transform="translate(0 24)"
+    fill="#000000"
+    opacity="0.45"/>
+
+  <!-- Étiquette -->
+  <path
+    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
+    fill="url(#bubble)"/>
+  <path
+    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
+    fill="none"
+    stroke="#9ecbff"
+    stroke-width="6"
+    opacity="0.45"/>
+
+  <!-- Reflet supérieur, rappel du design des étiquettes générées -->
+  <rect x="236" y="322" width="360" height="16" rx="8" fill="#ffffff" opacity="0.4"/>
+
+  <!-- Relief montagneux -->
+  <path d="M 286 606 L 402 448 L 486 560 L 560 470 L 738 606 Z" fill="#ffffff"/>
+  <path d="M 512 552 L 560 470 L 610 548 Z" fill="#e3f2fd" opacity="0.9"/>
+
+  <!-- Point de localisation à la pointe -->
+  <circle cx="512" cy="780" r="42" fill="#f44336" stroke="#ffffff" stroke-width="16"/>
+</svg>
