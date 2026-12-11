@@ -100,6 +100,8 @@ Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
     apparaît ; « Annuler » n'écrit rien, « Écraser » remplace les trois fichiers.
 14. Une fois Mapbox chargé, le widget token disparaît ; il réapparaît si le
     token est refusé.
+15. Le curseur de zoom s'applique à la bulle de la carte et aux six aperçus
+    damier/blanc, avec retour à 100 % via le bouton de réinitialisation.
 
 ## 6. Git
 

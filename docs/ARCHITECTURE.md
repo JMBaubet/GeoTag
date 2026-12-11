@@ -118,7 +118,9 @@ l'initialisation Tauri et aux points d'entrée/sortie fichiers.
   (ordre **droite, centre, gauche**, damier puis blanc) en SVG inline. Le rendu
   inline évite le fond blanc que certains WebView appliquent aux filtres SVG
   dans une `<img>` ; les IDs de `defs` sont suffixés par moitié et variante pour
-  éviter les collisions. Elle est appelée à la fin de `render()`.
+  éviter les collisions. Elle est appelée à la fin de `render()`. Chaque aperçu
+  est enveloppé dans `.sp-scaler` ; `applySidePreviewsZoom()` applique le facteur
+  `bubbleScale` du curseur de zoom, avec clip par cellule.
 - `saveCurrentEtiquettes()` : vérifie via `list_etiquettes` les fichiers
   existants, demande confirmation en cas de conflit, puis écrit `center`,
   `left`, `right` avec un en-tête XML.
@@ -159,7 +161,8 @@ au démarrage.
 La toolbar de visualisation (`.map-controls`) regroupe le token, le zoom, le
 sélecteur de variante Centre / Gauche / Droite, 3D/2D et Recentrer. Le widget
 d'altitude a été retiré. Quand Mapbox est chargé, le widget token est masqué ;
-il réapparaît si le token est refusé.
+il réapparaît si le token est refusé. Le curseur de zoom agit sur la bulle de la
+carte et sur les six aperçus damier/blanc.
 
 ### 4.4 Modale MDI
 

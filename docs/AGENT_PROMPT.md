@@ -54,7 +54,8 @@ temps réel.
 
 - Colonne carte **80 %** / aperçus **20 %** : damier en haut, fond blanc en
   bas, trois variantes droite/centre/gauche dans chaque moitié. Le sélecteur
-  Satellite/Damier/Clair/Carte a été supprimé.
+  Satellite/Damier/Clair/Carte a été supprimé. Le zoom de l'étiquette
+  s'applique à la carte et aux six aperçus.
 - Variantes Centre / Gauche / Droite dans la toolbar de visualisation ;
   l'altitude n'est plus affichée.
 - En Tauri, le bouton principal vérifie les fichiers existants, demande

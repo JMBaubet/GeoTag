@@ -379,7 +379,17 @@
       min-height: 0;
       display: flex;
       align-items: center;
-      justify-content: center
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .sp-scaler {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      transform-origin: center;
     }
 
     .sp-item svg {
@@ -2193,6 +2203,7 @@ ${inner}
     function applyBubbleZoom() {
       if (bubbleMarker) updateBubbleMarker();
       else if (currentBg === 'map') renderMapBubble();
+      applySidePreviewsZoom();
     }
 
     function bindBubbleZoom() {
@@ -3239,8 +3250,15 @@ ${inner}
           const D = buildVariantData(o, variant);
           // Suffixe d'ID pour éviter les collisions de defs entre les six aperçus.
           const preview = Object.assign({}, D, { uid: `${id}-${variant}` });
-          return `<div class="sp-item">${standaloneSVG(preview)}</div>`;
+          return `<div class="sp-item"><div class="sp-scaler" style="transform:scale(${bubbleScale})">${standaloneSVG(preview)}</div></div>`;
         }).join('');
+      });
+    }
+
+    function applySidePreviewsZoom() {
+      const scale = `scale(${bubbleScale})`;
+      document.querySelectorAll('.sp-scaler').forEach(el => {
+        el.style.transform = scale;
       });
     }
 

@@ -37,6 +37,7 @@
 - Widget token Mapbox masqué lorsque la carte est chargée, réaffiché si le
   token est refusé.
 - Confirmation d'écrasement avant l'enregistrement si un fichier existe déjà.
+- Le curseur de zoom s'applique aussi aux six aperçus damier/blanc.
 
 ### Supprimé
 

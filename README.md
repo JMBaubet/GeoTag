@@ -12,7 +12,8 @@ de fichiers partagés avec VisuGPS2.
 - Prévisualisation sur carte Mapbox satellite + terrain 3D (token public requis),
   avec repli procédural hors ligne ; le widget token se masque une fois la
   carte chargée.
-- Colonne d'aperçus 20 % : les trois variantes sur damier puis sur fond blanc.
+- Colonne d'aperçus 20 % : les trois variantes sur damier puis sur fond blanc,
+  avec le zoom synchronisé à celui de la carte.
 - Enregistrement des **trois variantes** dans le répertoire partagé
   `.../com.jean-marc.baubet.visugps2/etiquettes`, avec confirmation si des
   fichiers existent déjà.
