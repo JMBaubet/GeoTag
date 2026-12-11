@@ -36,7 +36,7 @@ temps réel.
 
 - Tauri 2 + WebView ; frontend HTML/CSS/JS pur dans `index.html`, sans
   framework et sans dépendance JS runtime.
-- Vite 6, port 1420 strict, build dans `dist/`.
+- Vite 6, port 1421 strict, build dans `dist/`.
 - Backend Rust : commandes `list_etiquettes`, `read_etiquette`,
   `write_etiquette`, `etiquettes_dir` ; watcher `notify` non récursif ;
   événement `etiquette-changed` avec `{ name, kind }`.
@@ -98,9 +98,8 @@ temps réel.
 ## État actuel
 
 Version `0.1.0`. Build complet `.app` + `.dmg` validé sur macOS arm64.
-Consulter `git log` pour le dernier commit. Le port 1420 doit être libre pour
-`npm run tauri dev` (il peut être occupé par VisuGPS2) ; en cas de conflit,
-tester le frontend sur un autre port sans modifier la configuration Tauri.
+Consulter `git log` pour le dernier commit. Le serveur de développement écoute
+sur **1421** pour cohabiter avec VisuGPS2, qui utilise 1420.
 
 ## Première action attendue
 

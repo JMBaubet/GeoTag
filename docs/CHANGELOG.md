@@ -31,6 +31,8 @@
 - Le bouton principal devient « Enregistrer les 3 variantes » en mode desktop ;
   en navigateur, le téléchargement Blob est conservé.
 - `app.withGlobalTauri` activé pour exposer `window.__TAURI__`.
+- Port de développement déplacé de `1420` à `1421` (Vite et `devUrl` Tauri)
+  pour cohabiter avec VisuGPS2.
 
 ### Sécurité
 

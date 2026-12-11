@@ -41,7 +41,7 @@ Pour ouvrir uniquement l'interface dans un navigateur (sans backend Tauri) :
 
 ```bash
 npm run dev
-# http://localhost:1420
+# http://localhost:1421
 ```
 
 ## Scripts

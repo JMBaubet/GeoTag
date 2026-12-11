@@ -21,6 +21,10 @@ npm install
 | `npm run tauri build` | Bundle de production. |
 | `npm run icon` | Régénère toutes les icônes depuis le SVG source. |
 
+Le serveur de développement écoute sur **1421** ; le port 1420 est laissé à
+VisuGPS2. `vite.config.js` et `tauri.conf.json` (`build.devUrl`) doivent rester
+alignés sur le même port.
+
 ## 3. Recettes
 
 ### Ajouter une commande Tauri

@@ -206,7 +206,7 @@ rafraîchie ; si le fichier est celui affiché, son aperçu est rechargé.
 | `src-tauri/tauri.conf.json` | Produit, fenêtre 1200×800, bundle, `withGlobalTauri` |
 | `src-tauri/capabilities/default.json` | `core:default`, `core:event:default` |
 | `src-tauri/Cargo.toml` | tauri 2, notify 6, dirs 5, serde |
-| `vite.config.js` | port 1420 strict, ignore `src-tauri` |
+| `vite.config.js` | port 1421 strict, ignore `src-tauri` |
 | `package.json` | Vite 6, CLI Tauri, `@resvg/resvg-js` (dev uniquement) |
 
 `app.withGlobalTauri: true` est **indispensable** : la spécification utilise
