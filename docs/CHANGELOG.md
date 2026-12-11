@@ -5,8 +5,9 @@
 ### Ajouté
 
 - Projet Tauri 2 complet autour du frontend `index.html` existant.
-- Identité visuelle GeoTag : `assets/geotag-icon.svg` et pipeline
-  `npm run icon` (SVG → PNG → jeu d'icônes Tauri).
+- Identité visuelle GeoTag validée : étiquette néon orange → rouge sur fond
+  bleu nuit (`assets/geotag-icon.svg`), pipeline `npm run icon` (SVG → PNG →
+  jeu d'icônes Tauri).
 - Backend Rust :
   - commandes `list_etiquettes`, `read_etiquette`, `write_etiquette`,
     `etiquettes_dir` ;

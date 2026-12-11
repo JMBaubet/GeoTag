@@ -2,31 +2,43 @@
 
 ## Concept
 
-L'icône représente le cœur du produit : une **étiquette de carte** (bulle à
-pointe) portant un relief de montagne, avec un **point de localisation** à sa
-pointe. Le fond sombre et le liseré reprennent l'interface de l'application.
+Étiquette de carte stylisée en **ligne néon** : une bulle à pointe, un relief
+montagneux à l'intérieur et un point de localisation à la pointe. Le fond bleu
+nuit, le dégradé orange → rouge et le halo lumineux reprennent la palette de
+l'icône VisuGPS de référence, tout en conservant le principe GeoTag.
 
 ## Palette
 
 | Élément | Couleur |
 |---|---|
-| Fond haut | `#1c2128` |
-| Fond bas | `#0d1117` |
-| Liseré | `#30363d` |
-| Bulle haut | `#64b5f6` |
-| Bulle médian | `#2196f3` |
-| Bulle bas | `#1f6feb` |
-| Relief | `#ffffff` |
-| Point de localisation | `#f44336` |
+| Fond haut | `#242f40` |
+| Fond médian | `#1b2431` |
+| Fond bas | `#141a23` |
+| Liseré | `#33405a` |
+| Néon 1 (gauche) | `#ffa11a` |
+| Néon 2 | `#ff7a18` |
+| Néon 3 | `#ff4a24` |
+| Néon 4 | `#ff2d3f` |
+| Néon 5 (droite) | `#ff1f4b` |
+| Point extérieur | `#ff5a24` → `#ff2447` |
+| Centre du point | `#1b2432` |
 
-Les teintes bleues correspondent à la famille Material `Blue` utilisée par le
-moteur d'étiquettes ; le rouge du point est le `Red 500` des presets.
+## Principes graphiques
+
+- Trait principal de 28 px (sur une grille de 1024), extrémités et jonctions
+  arrondies.
+- Deux halos : flou de 28 px (large, opacité 0.3) et flou de 10 px (serré,
+  opacité 0.45).
+- Fond légèrement dégradé, liseré discret et halo central orangé.
+- Lisibilité vérifiée à 1024, 128 et 32 px.
 
 ## Fichiers
 
 - `assets/geotag-icon.svg` — source vectorielle officielle (1024×1024).
 - `assets/geotag-icon.png` — rastérisation 1024×1024 (générée).
-- `scripts/render-icon.mjs` — rendu SVG → PNG via `@resvg/resvg-js`.
+- `scripts/render-icon.mjs` — rendu officiel SVG → PNG.
+- `scripts/render-preview.mjs` — outil de prévisualisation pour les futures
+  propositions (largeur paramétrable).
 - `src-tauri/icons/` — jeu complet généré par `tauri icon`.
 
 ## Régénération
@@ -46,9 +58,7 @@ La commande :
 
 - Modifier **uniquement** `assets/geotag-icon.svg`, puis régénérer : ne pas
   éditer les PNG à la main.
-- Vérifier la lisibilité à 32×32 px (forme de bulle et point rouge
-  reconnaissables).
-- Conserver les marges internes : le bundle applique ses propres arrondis sur
-  certaines plateformes.
-- Ne pas réintroduire l'icône VisuGPS2 : elle n'est qu'un placeholder
-  historique, pas l'identité de GeoTag.
+- Vérifier la lisibilité à 32×32 px (bulle et relief reconnaissables).
+- Conserver le contraste fond sombre / trait néon et les marges internes.
+- Ne pas réintroduire la palette bleue initiale ni l'icône VisuGPS2 : elles ne
+  font pas partie de l'identité validée.

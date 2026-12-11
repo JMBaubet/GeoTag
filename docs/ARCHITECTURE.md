@@ -232,7 +232,7 @@ exposés que par l'API globale.
 | onglets d'arrière-plan | Supprimés | §12.3 : la carte occupe 80 % en permanence. |
 | bouton d'enregistrement | 3 fichiers SVG | §12.2 : centre, droite, gauche. |
 | modale MDI | Sélection + **Valider** | §12.4 ; le clic n'applique plus immédiatement. |
-| identité visuelle | Nouvelle icône GeoTag | Exigence utilisateur ; source vectorielle commitée. |
+| identité visuelle | Nouvelle icône GeoTag néon orange/rouge | Exigence utilisateur ; palette de la référence VisuGPS, source vectorielle commitée. |
 | toolchain Rust | ≥ 1.92 | Exigence de Tauri 2.13 (version résolue). |
 
 ## 9. Limites connues

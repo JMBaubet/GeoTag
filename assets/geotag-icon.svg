@@ -1,51 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!--
-    Identité GeoTag : une étiquette de carte (bulle à pointe) posée sur un
-    fond sombre, avec une montagne blanche et un point de localisation rouge.
-    Source vectorielle officielle, rastérisée par scripts/render-icon.mjs.
+    Proposition d'identité GeoTag — palette de la référence VisuGPS :
+    fond bleu nuit, tracé néon orange -> rouge, halo lumineux.
+    Conserve le principe : étiquette de carte + montagne + point de localisation.
   -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1c2128"/>
-      <stop offset="1" stop-color="#0d1117"/>
+      <stop offset="0" stop-color="#242f40"/>
+      <stop offset="0.55" stop-color="#1b2431"/>
+      <stop offset="1" stop-color="#141a23"/>
     </linearGradient>
-    <linearGradient id="bubble" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#64b5f6"/>
-      <stop offset="0.45" stop-color="#2196f3"/>
-      <stop offset="1" stop-color="#1f6feb"/>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5a1f" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" gradientUnits="userSpaceOnUse" x1="200" y1="600" x2="824" y2="410">
+      <stop offset="0" stop-color="#ffa11a"/>
+      <stop offset="0.4" stop-color="#ff7a18"/>
+      <stop offset="0.7" stop-color="#ff4a24"/>
+      <stop offset="0.9" stop-color="#ff2d3f"/>
+      <stop offset="1" stop-color="#ff1f4b"/>
     </linearGradient>
+    <linearGradient id="pin" gradientUnits="userSpaceOnUse" x1="478" y1="750" x2="546" y2="830">
+      <stop offset="0" stop-color="#ff5a24"/>
+      <stop offset="1" stop-color="#ff2447"/>
+    </linearGradient>
+    <filter id="glow-wide" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="glow-tight" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
   </defs>
 
-  <!-- Fond : carré arrondi sombre avec liseré -->
-  <rect x="40" y="40" width="944" height="944" rx="208" fill="url(#bg)"/>
-  <rect x="52" y="52" width="920" height="920" rx="198" fill="none" stroke="#30363d" stroke-width="8"/>
-  <circle cx="512" cy="470" r="340" fill="#1f6feb" opacity="0.12"/>
+  <!-- Fond -->
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="url(#bg)"/>
+  <rect x="52" y="52" width="920" height="920" rx="198" fill="none" stroke="#33405a" stroke-width="6" opacity="0.55"/>
+  <circle cx="512" cy="520" r="380" fill="url(#halo)"/>
 
-  <!-- Ombre portée simulée (compatible rastériseurs sans filtres) -->
-  <path
-    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
-    transform="translate(0 24)"
-    fill="#000000"
-    opacity="0.45"/>
+  <!-- Halo du point de localisation -->
+  <circle cx="512" cy="790" r="56" fill="url(#pin)" opacity="0.4" filter="url(#glow-tight)"/>
 
-  <!-- Étiquette -->
-  <path
-    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
-    fill="url(#bubble)"/>
-  <path
-    d="M 272 286 H 752 Q 832 286 832 366 V 566 Q 832 646 752 646 H 572 L 512 776 L 452 646 H 272 Q 192 646 192 566 V 366 Q 192 286 272 286 Z"
-    fill="none"
-    stroke="#9ecbff"
-    stroke-width="6"
-    opacity="0.45"/>
+  <!-- Glow large -->
+  <g fill="none" stroke="url(#neon)" stroke-width="68" stroke-linecap="round" stroke-linejoin="round" opacity="0.3" filter="url(#glow-wide)">
+    <path d="M 284 292 H 740 Q 824 292 824 376 V 566 Q 824 650 740 650 H 572 L 512 776 L 452 650 H 284 Q 200 650 200 566 V 376 Q 200 292 284 292 Z"/>
+    <path d="M 306 596 L 410 442 L 490 540 L 560 408 L 652 596"/>
+  </g>
 
-  <!-- Reflet supérieur, rappel du design des étiquettes générées -->
-  <rect x="236" y="322" width="360" height="16" rx="8" fill="#ffffff" opacity="0.4"/>
+  <!-- Glow serré -->
+  <g fill="none" stroke="url(#neon)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" filter="url(#glow-tight)">
+    <path d="M 284 292 H 740 Q 824 292 824 376 V 566 Q 824 650 740 650 H 572 L 512 776 L 452 650 H 284 Q 200 650 200 566 V 376 Q 200 292 284 292 Z"/>
+    <path d="M 306 596 L 410 442 L 490 540 L 560 408 L 652 596"/>
+  </g>
 
-  <!-- Relief montagneux -->
-  <path d="M 286 606 L 402 448 L 486 560 L 560 470 L 738 606 Z" fill="#ffffff"/>
-  <path d="M 512 552 L 560 470 L 610 548 Z" fill="#e3f2fd" opacity="0.9"/>
+  <!-- Trait néon principal -->
+  <g fill="none" stroke="url(#neon)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 284 292 H 740 Q 824 292 824 376 V 566 Q 824 650 740 650 H 572 L 512 776 L 452 650 H 284 Q 200 650 200 566 V 376 Q 200 292 284 292 Z"/>
+    <path d="M 306 596 L 410 442 L 490 540 L 560 408 L 652 596"/>
+  </g>
 
-  <!-- Point de localisation à la pointe -->
-  <circle cx="512" cy="780" r="42" fill="#f44336" stroke="#ffffff" stroke-width="16"/>
+  <!-- Point de localisation -->
+  <circle cx="512" cy="790" r="40" fill="url(#pin)"/>
+  <circle cx="512" cy="790" r="16" fill="#1b2432"/>
 </svg>
