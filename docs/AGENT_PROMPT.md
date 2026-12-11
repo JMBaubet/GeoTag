@@ -62,6 +62,8 @@ temps réel.
   confirmation en cas de conflit, puis écrit **trois fichiers** (`center`,
   `left`, `right`) avec en-tête XML ; en navigateur, le téléchargement Blob est
   conservé.
+- Nommage des fichiers : `<libellé>__<couleur>__<intensité>__<orientation>.svg`,
+  séparateur `__` ; les `-` restent autorisés dans le libellé et la couleur.
 - Token Mapbox masqué (`type="password"`), copie/coupe/menu contextuel
   bloqués ; le widget token disparaît quand Mapbox est chargé et réapparaît si
   le token est refusé ; il reste stocké dans `localStorage`.

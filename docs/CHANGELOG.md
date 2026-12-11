@@ -37,6 +37,9 @@
 - Widget token Mapbox masqué lorsque la carte est chargée, réaffiché si le
   token est refusé.
 - Confirmation d'écrasement avant l'enregistrement si un fichier existe déjà.
+- Noms de fichiers SVG : champs séparés par `__`
+  (`<libellé>__<couleur>__<intensité>__<orientation>.svg`), les tirets restant
+  autorisés dans le libellé et la couleur.
 - Le curseur de zoom s'applique aussi aux six aperçus damier/blanc, avec un
   redimensionnement SVG net (pas de `transform` CSS pixelisé).
 

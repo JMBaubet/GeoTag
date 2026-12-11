@@ -17,6 +17,9 @@ de fichiers partagés avec VisuGPS2.
 - Enregistrement des **trois variantes** dans le répertoire partagé
   `.../com.jean-marc.baubet.visugps2/etiquettes`, avec confirmation si des
   fichiers existent déjà.
+- Noms de fichiers structurés :
+  `<libellé>__<couleur>__<intensité>__<orientation>.svg`
+  (ex. `km-10__light-green__500__left.svg`).
 - Écoute des créations/modifications externes par le watcher Rust (événement
   `etiquette-changed`) ; la liste correspondante a été retirée de l'interface
   simplifiée.

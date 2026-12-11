@@ -75,7 +75,7 @@ path traversal de la spécification (`read_etiquette("../secret")`).
 - Payload émis vers le frontend :
 
 ```json
-{ "name": "col-red-500-center.svg", "kind": "created" }
+{ "name": "col__red__500__center.svg", "kind": "created" }
 ```
 
 `kind` vaut `created` ou `modified`. Les fichiers non `.svg` sont ignorés.
@@ -195,14 +195,20 @@ Sans `window.__TAURI__` :
 
 ### 5.2 Sauvegarde depuis l'interface
 
+Les noms suivent le schéma
+`<libellé>__<couleur>__<intensité>__<orientation>.svg`
+(ex. `km-10__light-green__500__left.svg`). Le double underscore sépare les
+champs ; les tirets restent autorisés dans le libellé et la couleur. Le
+programme Rust externe doit utiliser le même schéma.
+
 ```
 Clic « Enregistrer les 3 variantes »
   → saveCurrentEtiquettes()
       → list_etiquettes() (détection des conflits)
       → si conflit : modale « Fichiers déjà présents » (Annuler / Écraser)
-      → write_etiquette(<fullSlug>-center.svg, …)
-      → write_etiquette(<fullSlug>-left.svg, …)
-      → write_etiquette(<fullSlug>-right.svg, …)
+      → write_etiquette(<fullSlug>__center.svg, …)
+      → write_etiquette(<fullSlug>__left.svg, …)
+      → write_etiquette(<fullSlug>__right.svg, …)
       → toast de confirmation
 ```
 

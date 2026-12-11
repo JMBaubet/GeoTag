@@ -1263,7 +1263,7 @@
         </label>
         <div class="slug-preview">
           <span class="lbl">Slug complet</span>
-          <span id="slug-preview-value">col-red-500-center</span>
+          <span id="slug-preview-value">col__red__500__center</span>
         </div>
       </fieldset>
 
@@ -1608,6 +1608,7 @@
     const ICON_SIZE = 18;
     const ICON_GAP = 8;
     const FONT = 'bold 13px Arial, Helvetica, sans-serif';
+    const FIELD_SEP = '__';
 
     const f = n => (Math.round(n * 100) / 100).toString();
     const esc = s => String(s)
@@ -2542,8 +2543,8 @@ ${inner}
       const family = $('in-family').value;
       const level = parseInt($('in-level').value, 10);
       const familySlug = slugify(family);
-      const colorSlug = `${familySlug}-${level}`;
-      const fullSlug = `${baseSlug}-${colorSlug}`;
+      const colorSlug = familySlug;
+      const fullSlug = `${baseSlug}${FIELD_SEP}${colorSlug}${FIELD_SEP}${level}`;
 
       let iconData = null;
       if (currentMdiPath) {
@@ -2579,7 +2580,7 @@ ${inner}
         + `<div style="background:${c.dark}">foncé</div>`;
 
       const variantSuffix = (o.variant === 'all') ? 'all' : o.variant;
-      $('slug-preview-value').textContent = `${o.fullSlug}-${variantSuffix}`;
+      $('slug-preview-value').textContent = `${o.fullSlug}${FIELD_SEP}${variantSuffix}`;
 
       currentSVG = (o.variant === 'all')
         ? combinedSVG(o)
@@ -2715,7 +2716,7 @@ ${inner}
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${o.fullSlug}-${o.variant === 'all' ? 'all' : o.variant}.svg`;
+      a.download = `${o.fullSlug}${FIELD_SEP}${o.variant === 'all' ? 'all' : o.variant}.svg`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       toast('SVG téléchargé ✓');
@@ -3370,7 +3371,7 @@ ${inner}
       const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
       const jobs = ETIQUETTE_VARIANTS.map(variant => ({
         variant,
-        name: `${o.fullSlug}-${variant}.svg`
+        name: `${o.fullSlug}${FIELD_SEP}${variant}.svg`
       }));
 
       let existing;

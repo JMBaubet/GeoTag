@@ -40,9 +40,12 @@ alignés sur le même port.
 
 ### Modifier le nommage des fichiers enregistrés
 
-`saveCurrentEtiquettes()` construit `${o.fullSlug}-${variant}.svg`. Pour changer
-le schéma, modifier uniquement cette fonction ; les commandes Rust acceptent
-tout nom `.svg` valide. Vérifier ensuite les fichiers écrits et le watcher.
+`saveCurrentEtiquettes()` construit
+`${o.fullSlug}${FIELD_SEP}${variant}.svg`, avec `FIELD_SEP = '__'`. Le schéma
+est `<libellé>__<couleur>__<intensité>__<orientation>.svg`
+(ex. `km-10__light-green__500__left.svg`). Pour changer le schéma, modifier
+`FIELD_SEP` et cette fonction ; les commandes Rust acceptent tout nom `.svg`
+valide. Vérifier ensuite les fichiers écrits et le watcher.
 
 ### Ajouter un champ dans la barre latérale
 
@@ -103,6 +106,9 @@ Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
 15. Le curseur de zoom s'applique à la bulle de la carte et aux six aperçus
     damier/blanc (redimensionnement SVG net), avec retour à 100 % via le bouton
     de réinitialisation.
+16. Le nom enregistré respecte
+    `<libellé>__<couleur>__<intensité>__<orientation>.svg`
+    (ex. `km-10__light-green__500__left.svg`).
 
 ## 6. Git
 
