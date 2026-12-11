@@ -1,0 +1,44 @@
+# Journal des versions — GeoTag
+
+## 0.1.0 — 2026-12-11
+
+### Ajouté
+
+- Projet Tauri 2 complet autour du frontend `index.html` existant.
+- Identité visuelle GeoTag : `assets/geotag-icon.svg` et pipeline
+  `npm run icon` (SVG → PNG → jeu d'icônes Tauri).
+- Backend Rust :
+  - commandes `list_etiquettes`, `read_etiquette`, `write_etiquette`,
+    `etiquettes_dir` ;
+  - résolution explicite du répertoire partagé
+    `com.jean-marc.baubet.visugps2/etiquettes` ;
+  - validation des noms (path traversal, extension `.svg`) ;
+  - watcher `notify` non récursif émettant `etiquette-changed` ;
+  - tests unitaires de validation et de filtrage d'événements.
+- Frontend :
+  - section « Étiquettes enregistrées » (liste, aperçu, rafraîchissement) ;
+  - sauvegarde des variantes centre, gauche et droite ;
+  - écoute des modifications externes avec debounce ;
+  - disposition carte 80 % / aperçus 20 % (damier et fond blanc) ;
+  - modale MDI agrandie avec sélection en attente et bouton **Valider** ;
+  - token Mapbox masqué et non copiable.
+
+### Modifié
+
+- Le sélecteur Satellite / Damier / Clair / Carte est supprimé : la colonne
+  gauche affiche toujours la carte (Mapbox ou fallback procédural).
+- Le bouton principal devient « Enregistrer les 3 variantes » en mode desktop ;
+  en navigateur, le téléchargement Blob est conservé.
+- `app.withGlobalTauri` activé pour exposer `window.__TAURI__`.
+
+### Sécurité
+
+- Rejet des noms contenant `/`, `\`, `..`, `:`, `\0`, commençant par `.` ou
+  sans extension `.svg`.
+- Vérification que le parent du chemin résolu est exactement `etiquettes/`.
+- Blocage de la copie/coupe et du menu contextuel sur le champ token.
+
+### Documentation
+
+- `README.md`, `docs/ARCHITECTURE.md`, `docs/BRANDING.md`,
+  `docs/MAINTENANCE.md` et ce journal.

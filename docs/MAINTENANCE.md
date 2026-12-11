@@ -1,0 +1,107 @@
+# Maintenance — GeoTag
+
+## 1. Environnement
+
+```bash
+node --version    # ≥ 20
+rustc --version   # ≥ 1.92 (Tauri 2.13)
+rustup update stable
+npm install
+```
+
+## 2. Commandes
+
+| Commande | Usage |
+|---|---|
+| `npm run dev` | Interface seule dans un navigateur (mode dégradé volontaire). |
+| `npm run tauri dev` | Application desktop complète (Rust + WebView). |
+| `npm run build` | Build frontend dans `dist/`. |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Tests unitaires Rust. |
+| `cargo check --manifest-path src-tauri/Cargo.toml` | Vérification de compilation rapide. |
+| `npm run tauri build` | Bundle de production. |
+| `npm run icon` | Régénère toutes les icônes depuis le SVG source. |
+
+## 3. Recettes
+
+### Ajouter une commande Tauri
+
+1. Implémenter la fonction dans `src-tauri/src/lib.rs` avec
+   `#[tauri::command]` et `Result<_, String>`.
+2. L'ajouter à `tauri::generate_handler![…]` dans `run()`.
+3. L'appeler côté frontend via `tauriInvoke('ma_commande', { … })` dans la
+   section 27 de `index.html`.
+4. Si la commande manipule un nom de fichier, réutiliser `validate_name` /
+   `safe_path`.
+5. Mettre à jour ce document et `docs/ARCHITECTURE.md` (tableau des commandes).
+
+### Modifier le nommage des fichiers enregistrés
+
+`saveCurrentEtiquettes()` construit `${o.fullSlug}-${variant}.svg`. Pour changer
+le schéma, modifier uniquement cette fonction ; les commandes Rust acceptent
+tout nom `.svg` valide. Vérifier ensuite la liste et le watcher.
+
+### Ajouter un champ dans la barre latérale
+
+Ajouter le champ dans un `<fieldset>`, l'inclure dans `readOptions()` si sa
+valeur influe sur le SVG, et appeler `render()` sur l'événement adéquat. Ne pas
+toucher aux fonctions `bodyFor` / `standaloneSVG` sauf nécessité fonctionnelle.
+
+### Changer l'icône de l'application
+
+Voir `docs/BRANDING.md` : modifier le SVG source puis `npm run icon`.
+
+## 4. Débogage
+
+| Symptôme | Piste |
+|---|---|
+| La liste ne se met pas à jour | Vérifier les logs stderr `[etiquettes] surveillance active : …` au lancement. |
+| `etiquettes_dir` échoue | Vérifier les droits sur `~/Library/Application Support/...`. |
+| Token refusé | Il doit commencer par `pk.` ; la modale d'erreur Mapbox le signale. |
+| Carte absente | Vérifier le réseau (CDN Mapbox) et la console WebView. |
+| Icônes MDI absentes | Le catalogue dépend de jsdelivr/GitHub ; un fallback local existe. |
+| `requires rustc 1.92` | `rustup update stable`. |
+| Page blanche | Ouvrir la console : une erreur avant les blocs `GO` interrompt le script. |
+
+Le chemin affiché sous « Étiquettes enregistrées » provient de
+`etiquettes_dir` ; il sert de diagnostic immédiat.
+
+## 5. Checklist de validation
+
+### Spécification initiale
+
+1. `npm run tauri dev` ouvre la fenêtre GeoTag avec l'interface.
+2. `await window.__TAURI__.core.invoke('etiquettes_dir')` retourne le chemin
+   `…/visugps2/etiquettes`.
+3. Créer manuellement `test.svg` dans ce répertoire : la liste se rafraîchit.
+4. Cliquer sur le bouton d'enregistrement : les trois fichiers apparaissent
+   dans le répertoire et dans la liste.
+5. `read_etiquette("../secret")` retourne une erreur (test Rust + test manuel).
+6. Ouvrir `index.html` via `npm run dev` : téléchargement Blob, aucune erreur
+   `invoke`.
+
+### Évolutions demandées
+
+7. Le token Mapbox est affiché masqué ; copier/couper est bloqué.
+8. L'enregistrement desktop écrit **centre, gauche et droite**.
+9. La colonne gauche (carte) occupe ~80 %, la droite ~20 % avec deux moitiés
+   (damier en haut, blanc en bas) et trois étiquettes chacune.
+10. La modale MDI affiche des icônes ~150 % plus grandes.
+11. Sélectionner une icône fait apparaître **✓ Valider** en haut à droite ;
+    la validation applique l'icône et ferme la modale.
+12. Un fichier modifié par le programme externe rafraîchit la liste et
+    l'aperçu s'il est sélectionné.
+
+## 6. Git
+
+- Branche principale : `main`.
+- Convention de messages : `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`.
+- Un commit par évolution cohérente (scaffold, backend, frontend, docs,
+  corrections).
+- Aucun remote n'est configuré par défaut ; `git push` reste une action
+  explicite.
+
+## 7. Règle de documentation
+
+Toute modification d'une commande, d'un flux, d'un chemin ou d'une contrainte
+doit mettre à jour `docs/ARCHITECTURE.md` et `docs/CHANGELOG.md` dans le même
+commit. La documentation est la référence de maintenance du projet.

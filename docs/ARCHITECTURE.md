@@ -1,0 +1,249 @@
+# Architecture système — GeoTag
+
+## 1. Vue d'ensemble
+
+GeoTag est une application **Tauri 2** dont le frontend est un unique fichier
+`index.html` (HTML/CSS/JS, sans framework). Le processus Rust assure trois
+rôles : résolution du répertoire partagé, lecture/écriture des SVG, et
+surveillance du répertoire pour notifier l'interface.
+
+```
+┌──────────────────────────── WebView (index.html) ───────────────────────────┐
+│  UI / moteur SVG / Mapbox GL JS / catalogue MDI                            │
+│      │ invoke('list_etiquettes' | 'read_etiquette' | 'write_etiquette')     │
+│      │ invoke('etiquettes_dir')                                             │
+│      ▲ listen('etiquette-changed', { name, kind })                          │
+└──────┼──────────────────────────────────────────────────────────────────────┘
+       │ IPC Tauri
+┌──────▼──────────────────── Processus Rust (src-tauri) ──────────────────────┐
+│  commandes Tauri  ── fs ──►  .../com.jean-marc.baubet.visugps2/etiquettes/  │
+│  watcher notify   ◄── événements ───────────────────────────────────────────┘
+└──────────────────────────────────────────────────────────────────────────────┘
+                                        ▲
+                                        │ écriture
+                          Programme Rust externe (producteur d'étiquettes)
+```
+
+Le répertoire est **partagé avec VisuGPS2** et n'est pas dérivé de
+`app_data_dir()` : l'identifiant Tauri de GeoTag
+(`com.jean-marc.baubet.geotag`) diffère du namespace de données historique
+(`com.jean-marc.baubet.visugps2`).
+
+## 2. Répertoire de données
+
+Construit dans `src-tauri/src/lib.rs` à partir de `dirs::data_dir()` :
+
+| OS | Chemin |
+|---|---|
+| macOS | `$HOME/Library/Application Support/com.jean-marc.baubet.visugps2/etiquettes` |
+| Windows | `%APPDATA%\com.jean-marc.baubet.visugps2\etiquettes` |
+| Linux | `$XDG_DATA_HOME/com.jean-marc.baubet.visugps2/etiquettes` (repli `~/.local/share/...`) |
+
+Le répertoire est créé par `list_etiquettes`, `write_etiquette` et au démarrage
+(`setup`). Un échec de création n'empêche pas l'application de démarrer.
+
+## 3. Backend Rust (`src-tauri/src/lib.rs`)
+
+### 3.1 Commandes exposées
+
+| Commande | Signature | Comportement |
+|---|---|---|
+| `list_etiquettes` | `async fn() -> Result<Vec<String>, String>` | Crée le répertoire, liste les fichiers `.svg`, tri alphabétique. |
+| `read_etiquette` | `async fn(name: String) -> Result<String, String>` | Valide le nom puis retourne le contenu texte. |
+| `write_etiquette` | `async fn(name: String, content: String) -> Result<(), String>` | Valide le nom, crée le parent, écrit le fichier. |
+| `etiquettes_dir` | `fn() -> Result<String, String>` | Retourne le chemin absolu (diagnostic frontend). |
+
+### 3.2 Validation des noms
+
+`validate_name` refuse :
+
+- chaîne vide ou commençant par `.` ;
+- `/`, `\`, `..`, `:` et `\0` ;
+- toute extension autre que `.svg` (insensible à la casse).
+
+`safe_path` ajoute une défense en profondeur : le parent du chemin construit
+doit être exactement le répertoire `etiquettes`. Ces règles couvrent le test de
+path traversal de la spécification (`read_etiquette("../secret")`).
+
+### 3.3 Watcher
+
+- `notify::recommended_watcher` (FSEvents / ReadDirectoryChangesW / inotify).
+- Thread dédié nommé `etiquettes-watcher`, `RecursiveMode::NonRecursive`.
+- Canal `std::sync::mpsc` + `recv_timeout(400 ms)` pour permettre l'arrêt.
+- Seuls `EventKind::Create` et `EventKind::Modify` sur des fichiers `.svg`
+  produisent un événement.
+- Payload émis vers le frontend :
+
+```json
+{ "name": "col-red-500-center.svg", "kind": "created" }
+```
+
+`kind` vaut `created` ou `modified`. Les fichiers non `.svg` sont ignorés.
+L'arrêt est demandé par `RunEvent::Exit` via un `Arc<AtomicBool>` géré dans
+l'état Tauri (`WatcherControl`).
+- Un échec de watcher est journalisé sur stderr ; l'application continue.
+
+### 3.4 Tests unitaires
+
+`cargo test` couvre : noms acceptés/refusés, suffixe du chemin, filtrage
+`created`/`modified`, filtrage des chemins `.svg`, et un aller-retour
+écriture → liste → lecture dans un répertoire temporaire (les commandes
+délèguent aux helpers `*_in_dir`, testables sans toucher aux données réelles).
+
+## 4. Frontend (`index.html`)
+
+### 4.1 Organisation
+
+Le fichier conserve son découpage historique en sections numérotées :
+
+| Section | Rôle |
+|---|---|
+| 0 | Détection `IS_TAURI` |
+| 1–10 | Palette, icônes locales, presets, géométrie SVG |
+| 11–18 | Fond automatique, fallback procédural, drag, zoom |
+| 19 | Mapbox (carte, terrain 3D, marqueur) |
+| 20 | `readOptions` / `render` |
+| 21–22 | Initialisation UI et écouteurs |
+| 23–26 | MDI : catalogue, modale, mots-clés |
+| 27 | **Intégration Tauri** : liste, aperçu, sauvegarde, watcher, token |
+
+Le moteur SVG (`buildVariantData`, `bodyFor`, `standaloneSVG`, `combinedSVG`)
+et la logique Mapbox ne sont pas modifiés : les ajouts se limitent à
+l'initialisation Tauri et aux points d'entrée/sortie fichiers.
+
+### 4.2 Points d'intégration
+
+- `IS_TAURI` : `typeof window.__TAURI__ !== 'undefined' && !!window.__TAURI__.core`.
+- `renderSidePreviews()` : génère les six aperçus de la colonne droite
+  (ordre **droite, centre, gauche**, damier puis blanc) en SVG inline. Le rendu
+  inline évite le fond blanc que certains WebView appliquent aux filtres SVG
+  dans une `<img>` ; les IDs de `defs` sont suffixés par moitié et variante pour
+  éviter les collisions. Elle est appelée à la fin de `render()`.
+- `refreshEtiquettesList()` : alimente `#in-saved-list`.
+- `loadEtiquettePreview(name)` : `read_etiquette` → aperçu `<img>` + contenu
+  dans le panneau « Code SVG généré ».
+- `saveCurrentEtiquettes()` : écrit `center`, `left`, `right` avec un en-tête
+  XML, puis rafraîchit la liste.
+- `scheduleEtiquettesRefresh(name)` : debounce 150 ms des événements watcher.
+- `protectMapboxToken()` : bloque `copy`, `cut`, `contextmenu`, `dragstart`.
+- `initTauri()` : affiche la section « Étiquettes enregistrées », adapte le
+  libellé du bouton, affiche le chemin, installe `listen('etiquette-changed')`
+  puis charge la liste.
+
+### 4.3 Disposition 80/20
+
+Le sélecteur Satellite / Damier / Clair / Carte a été supprimé. Le `<main>`
+contient désormais :
+
+```
+.toolbar
+.map-controls
+.stage-body  (grid 4fr / 1fr)
+├── .canvas  (carte Mapbox ou fallback procédural)
+└── .side-previews
+    ├── .sp-half.sp-checker  (3 variantes sur damier)
+    └── .sp-half.sp-white    (3 variantes sur fond blanc)
+details.code
+```
+
+La colonne gauche affiche toujours la carte : Mapbox si un token est appliqué,
+sinon le fond procédural ou l'image de fond détectée. `setBg('map')` est appelé
+au démarrage.
+
+### 4.4 Modale MDI
+
+- Tuiles de 160 px minimum, glyphes de 39 px (~150 % de la taille historique).
+- Un clic sélectionne l'icône en attente (`mdiPendingName`) sans l'appliquer.
+- Le bouton vert **✓ Valider** apparaît dans l'en-tête dès qu'une icône est
+  sélectionnée ; il charge l'icône (`selectMdiIcon`) puis ferme la modale.
+- Un double-clic vaut validation directe.
+
+### 4.5 Mode navigateur
+
+Sans `window.__TAURI__` :
+
+- `initTauri()` ne fait rien ;
+- la section « Étiquettes enregistrées » reste masquée ;
+- le bouton principal conserve le téléchargement Blob historique ;
+- aucun appel `invoke` n'est effectué.
+
+## 5. Flux
+
+### 5.1 Démarrage
+
+1. `initUI`, références MDI, événements, drag, zoom.
+2. `render()` : SVG principal + six aperçus.
+3. `setBg('map')` : la carte occupe la colonne gauche.
+4. Si Tauri : `initTauri()` (liste + écouteur).
+5. Si token en `localStorage` : `applyMapboxToken()` après 100 ms.
+   Sinon : `applyAutoImage()` (image de fond éventuelle, sinon procédural).
+
+### 5.2 Sauvegarde depuis l'interface
+
+```
+Clic « Enregistrer les 3 variantes »
+  → saveCurrentEtiquettes()
+      → write_etiquette(<fullSlug>-center.svg, …)
+      → write_etiquette(<fullSlug>-left.svg, …)
+      → write_etiquette(<fullSlug>-right.svg, …)
+      → refreshEtiquettesList()
+      → toast de confirmation
+```
+
+Le watcher voit ces écritures et émet des événements ; le frontend les
+regroupe grâce au debounce de 150 ms.
+
+### 5.3 Arrivée externe
+
+Un programme Rust externe écrit `nouveau.svg` dans le répertoire :
+`notify` → `etiquette-changed` → `scheduleEtiquettesRefresh` → liste
+rafraîchie ; si le fichier est celui affiché, son aperçu est rechargé.
+
+## 6. Configuration
+
+| Fichier | Rôle |
+|---|---|
+| `src-tauri/tauri.conf.json` | Produit, fenêtre 1200×800, bundle, `withGlobalTauri` |
+| `src-tauri/capabilities/default.json` | `core:default`, `core:event:default` |
+| `src-tauri/Cargo.toml` | tauri 2, notify 6, dirs 5, serde |
+| `vite.config.js` | port 1420 strict, ignore `src-tauri` |
+| `package.json` | Vite 6, CLI Tauri, `@resvg/resvg-js` (dev uniquement) |
+
+`app.withGlobalTauri: true` est **indispensable** : la spécification utilise
+`window.__TAURI__.core.invoke` et `window.__TAURI__.event.listen`, qui ne sont
+exposés que par l'API globale.
+
+## 7. Sécurité
+
+- Toutes les opérations fichiers passent par Rust ; le plugin `tauri-plugin-fs`
+  n'est pas installé.
+- Validation stricte des noms + vérification du parent (path traversal).
+- Le token Mapbox est masqué (`type="password"`), non sélectionnable et la
+  copie/coupe/menu contextuel est bloquée côté interface.
+- `csp: null` est nécessaire au chargement de Mapbox GL JS et du catalogue MDI
+  depuis des CDN, mais implique de ne charger que des sources de confiance.
+
+## 8. Écarts assumés par rapport à la spécification
+
+| Point | Décision | Raison |
+|---|---|---|
+| `withGlobalTauri` | Ajouté explicitement | Sans lui, `window.__TAURI__` est absent. |
+| `tauri-plugin-fs` | Omis | Toutes les E/S passent par les commandes Rust (§6). |
+| onglets d'arrière-plan | Supprimés | §12.3 : la carte occupe 80 % en permanence. |
+| bouton d'enregistrement | 3 fichiers SVG | §12.2 : centre, droite, gauche. |
+| modale MDI | Sélection + **Valider** | §12.4 ; le clic n'applique plus immédiatement. |
+| identité visuelle | Nouvelle icône GeoTag | Exigence utilisateur ; source vectorielle commitée. |
+| toolchain Rust | ≥ 1.92 | Exigence de Tauri 2.13 (version résolue). |
+
+## 9. Limites connues
+
+- Le token Mapbox reste stocké en clair dans `localStorage` (comportement
+  historique) ; le masquage est une protection d'affichage, pas un coffre-fort.
+- Mapbox GL JS et le catalogue MDI dépendent du réseau (CDN). Sans réseau, la
+  carte 3D et le catalogue distant ne fonctionnent pas ; le fond procédural et
+  les icônes locales restent disponibles.
+- Les événements `notify` peuvent être multiples pour une même écriture ;
+  le debounce frontend les agrège.
+- Aucun mécanisme de suppression/renommage n'est exposé : un fichier supprimé
+  hors application disparaît de la liste, mais l'aperçu courant peut rester
+  affiché jusqu'à la prochaine sélection.
