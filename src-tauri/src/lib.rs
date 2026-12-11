@@ -65,28 +65,25 @@ fn validate_name(name: &str) -> Result<(), String> {
     }
 }
 
-/// Construit le chemin absolu d'une étiquette après validation du nom.
-fn safe_path(name: &str) -> Result<PathBuf, String> {
+/// Construit le chemin absolu d'une étiquette dans un répertoire donné.
+fn safe_path_in(dir: &Path, name: &str) -> Result<PathBuf, String> {
     validate_name(name)?;
-    let dir = etiquettes_path()?;
     let path = dir.join(name);
 
-    // Défense en profondeur : le parent doit être exactement `etiquettes/`.
-    if path.parent() != Some(dir.as_path()) {
+    // Défense en profondeur : le parent doit être exactement le répertoire ciblé.
+    if path.parent() != Some(dir) {
         return Err(format!("Chemin hors du répertoire etiquettes : « {name} »"));
     }
     Ok(path)
 }
 
-/// Liste triée des fichiers `.svg` du répertoire, créé au besoin.
-#[tauri::command]
-async fn list_etiquettes() -> Result<Vec<String>, String> {
-    let dir = etiquettes_path()?;
-    fs::create_dir_all(&dir)
+/// Implémentation testable de `list_etiquettes`.
+fn list_in_dir(dir: &Path) -> Result<Vec<String>, String> {
+    fs::create_dir_all(dir)
         .map_err(|e| format!("Création impossible de {} : {e}", dir.display()))?;
 
-    let entries = fs::read_dir(&dir)
-        .map_err(|e| format!("Lecture impossible de {} : {e}", dir.display()))?;
+    let entries =
+        fs::read_dir(dir).map_err(|e| format!("Lecture impossible de {} : {e}", dir.display()))?;
 
     let mut names = Vec::new();
     for entry in entries {
@@ -96,7 +93,8 @@ async fn list_etiquettes() -> Result<Vec<String>, String> {
             continue;
         }
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            if name.to_ascii_lowercase().ends_with(".svg") {
+            // Même règle que les commandes : un fichier listé doit être lisible.
+            if validate_name(name).is_ok() {
                 names.push(name.to_string());
             }
         }
@@ -105,22 +103,38 @@ async fn list_etiquettes() -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-/// Contenu texte d'une étiquette existante.
-#[tauri::command]
-async fn read_etiquette(name: String) -> Result<String, String> {
-    let path = safe_path(&name)?;
+/// Implémentation testable de `read_etiquette`.
+fn read_in_dir(dir: &Path, name: &str) -> Result<String, String> {
+    let path = safe_path_in(dir, name)?;
     fs::read_to_string(&path).map_err(|e| format!("Lecture impossible de « {name} » : {e}"))
 }
 
-/// Écrit (ou remplace) une étiquette dans le répertoire partagé.
-#[tauri::command]
-async fn write_etiquette(name: String, content: String) -> Result<(), String> {
-    let path = safe_path(&name)?;
+/// Implémentation testable de `write_etiquette`.
+fn write_in_dir(dir: &Path, name: &str, content: &str) -> Result<(), String> {
+    let path = safe_path_in(dir, name)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Création impossible de {} : {e}", parent.display()))?;
     }
     fs::write(&path, content).map_err(|e| format!("Écriture impossible de « {name} » : {e}"))
+}
+
+/// Liste triée des fichiers `.svg` du répertoire, créé au besoin.
+#[tauri::command]
+async fn list_etiquettes() -> Result<Vec<String>, String> {
+    list_in_dir(&etiquettes_path()?)
+}
+
+/// Contenu texte d'une étiquette existante.
+#[tauri::command]
+async fn read_etiquette(name: String) -> Result<String, String> {
+    read_in_dir(&etiquettes_path()?, &name)
+}
+
+/// Écrit (ou remplace) une étiquette dans le répertoire partagé.
+#[tauri::command]
+async fn write_etiquette(name: String, content: String) -> Result<(), String> {
+    write_in_dir(&etiquettes_path()?, &name, &content)
 }
 
 /// Chemin absolu du répertoire, exposé pour l'affichage et le diagnostic.
@@ -199,13 +213,13 @@ fn change_kind(event: &Event) -> Option<&'static str> {
     }
 }
 
-/// Noms de fichiers `.svg` portés par un événement notify.
+/// Noms de fichiers `.svg` valides portés par un événement notify.
 fn svg_names(event: &Event) -> Vec<String> {
     event
         .paths
         .iter()
         .filter_map(|path| path.file_name().and_then(|n| n.to_str()))
-        .filter(|name| name.to_ascii_lowercase().ends_with(".svg"))
+        .filter(|name| validate_name(name).is_ok())
         .map(str::to_string)
         .collect()
 }
@@ -297,6 +311,35 @@ mod tests {
         }
     }
 
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("geotag-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("répertoire de test");
+        dir
+    }
+
+    #[test]
+    fn write_list_read_roundtrip() {
+        let dir = temp_dir("roundtrip");
+
+        write_in_dir(&dir, "col-red-500-center.svg", "<svg/>").expect("écriture SVG");
+        fs::write(dir.join("ignore.txt"), "x").expect("écriture non-svg");
+
+        assert_eq!(
+            list_in_dir(&dir).expect("liste"),
+            vec!["col-red-500-center.svg"]
+        );
+        assert_eq!(
+            read_in_dir(&dir, "col-red-500-center.svg").expect("lecture"),
+            "<svg/>"
+        );
+
+        assert!(read_in_dir(&dir, "../secret.svg").is_err());
+        assert!(read_in_dir(&dir, "/etc/passwd").is_err());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn etiquettes_path_uses_visugps2_namespace() {
         let path = etiquettes_path().expect("chemin résolvable");
@@ -308,10 +351,7 @@ mod tests {
             .collect();
         assert_eq!(
             tail,
-            vec![
-                ETIQUETTES_FOLDER.to_string(),
-                DATA_NAMESPACE.to_string()
-            ]
+            vec![ETIQUETTES_FOLDER.to_string(), DATA_NAMESPACE.to_string()]
         );
     }
 
@@ -331,7 +371,13 @@ mod tests {
     fn filters_svg_paths_only() {
         let evt = event(
             EventKind::Create(CreateKind::File),
-            &["/tmp/a.svg", "/tmp/b.txt", "/tmp/sub/c.SVG", "/tmp/.DS_Store"],
+            &[
+                "/tmp/a.svg",
+                "/tmp/b.txt",
+                "/tmp/sub/c.SVG",
+                "/tmp/.hidden.svg",
+                "/tmp/.DS_Store",
+            ],
         );
         assert_eq!(
             svg_names(&evt),
