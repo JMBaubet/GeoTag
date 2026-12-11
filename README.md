@@ -82,3 +82,4 @@ GeoTag/
 - [Identité visuelle](docs/BRANDING.md)
 - [Maintenance et tests](docs/MAINTENANCE.md)
 - [Journal des versions](docs/CHANGELOG.md)
+- [Prompt de reprise pour une nouvelle conversation](docs/AGENT_PROMPT.md)
