@@ -134,40 +134,58 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
     }
 
-    .radios {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px
-    }
-
-    .radios label {
-      margin: 0;
-      display: flex;
-      flex-direction: column;
+    .variant-ctrl {
+      display: inline-flex;
       align-items: center;
-      gap: 2px;
-      padding: 7px 2px;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 16px;
+      background: #161b22;
       border: 1px solid #30363d;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 10px;
-      color: #9da7b3;
-      transition: .15s;
-      text-align: center;
     }
 
-    .radios input {
+    .variant-ctrl .lbl {
+      font-size: 10.5px;
+      color: #7d8590;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .variant-ctrl #radios-variant {
+      display: inline-flex;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .variant-ctrl label {
+      display: inline-block;
+      margin: 0;
+      padding: 4px 10px;
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: #9da7b3;
+      cursor: pointer;
+      border-right: 1px solid #30363d;
+      background: #0d1117;
+      user-select: none;
+    }
+
+    .variant-ctrl label:last-child {
+      border-right: none
+    }
+
+    .variant-ctrl input {
       display: none
     }
 
-    .radios label.on {
-      background: #1f6feb22;
-      border-color: #58a6ff;
-      color: #e6edf3
+    .variant-ctrl label.on {
+      background: #1f6feb;
+      color: #fff
     }
 
-    .radios label:hover {
-      border-color: #4b5563
+    .variant-ctrl label:hover {
+      color: #e6edf3
     }
 
     .presets {
@@ -514,29 +532,6 @@
     .zoom-ctrl button.reset:hover {
       border-color: #58a6ff;
       color: #e6edf3
-    }
-
-    .elev-ctrl {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 16px;
-      background: #161b22;
-      border: 1px solid #30363d;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .elev-ctrl .icon {
-      color: #7d8590
-    }
-
-    .elev-ctrl .val {
-      color: #e6edf3;
-      font-size: 11.5px;
-      font-weight: 600;
-      min-width: 60px;
-      text-align: right;
     }
 
     .fallback-only {
@@ -916,6 +911,38 @@
       letter-spacing: .3px
     }
 
+    .modal.confirm {
+      width: min(520px, 100%)
+    }
+
+    .confirm-body {
+      padding: 18px 20px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e6edf3;
+    }
+
+    .confirm-body p {
+      margin: 0 0 8px
+    }
+
+    .confirm-body ul {
+      margin: 0 0 10px;
+      padding-left: 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #79c0ff;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 20px;
+      border-top: 1px solid #30363d;
+      background: #1c2128;
+    }
+
     .modal-header .counter {
       font-size: 11px;
       color: #7d8590;
@@ -1281,7 +1308,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Typographie & variante</legend>
+        <legend>Typographie</legend>
         <label>Couleur du texte
           <select id="in-textcolor">
             <option value="auto">Auto (règle PRD)</option>
@@ -1289,11 +1316,6 @@
             <option value="black">Noir #212121</option>
           </select>
         </label>
-        <div class="radios" id="radios-variant">
-          <label data-v="center"><input type="radio" name="variant" value="center" checked>Centre</label>
-          <label data-v="left"><input type="radio" name="variant" value="left">Gauche</label>
-          <label data-v="right"><input type="radio" name="variant" value="right">Droite</label>
-        </div>
       </fieldset>
 
       <div class="actions">
@@ -1309,7 +1331,7 @@
       <div class="map-controls" id="map-controls" style="display:none">
         <span class="src-badge" id="map-src-badge">Fond : détection…</span>
 
-        <div class="token-ctrl" title="Token public Mapbox (pk.…)">
+        <div class="token-ctrl" id="token-ctrl" title="Token public Mapbox (pk.…)">
           <span class="lbl">Token</span>
           <input type="password" id="mapbox-token" placeholder="pk.eyJ1Ijoi…" autocomplete="new-password"
             spellcheck="false">
@@ -1323,9 +1345,13 @@
           <button type="button" class="reset" id="bubble-zoom-reset" title="Réinitialiser à 100 %">↺</button>
         </div>
 
-        <div class="elev-ctrl" id="elev-ctrl" title="Altitude au niveau de la pointe">
-          <span class="icon">⛰</span>
-          <span class="val" id="elev-val">— m</span>
+        <div class="variant-ctrl" title="Variante de l'étiquette">
+          <span class="lbl">Variante</span>
+          <div id="radios-variant">
+            <label data-v="center"><input type="radio" name="variant" value="center" checked>Centre</label>
+            <label data-v="left"><input type="radio" name="variant" value="left">Gauche</label>
+            <label data-v="right"><input type="radio" name="variant" value="right">Droite</label>
+          </div>
         </div>
 
         <button type="button" class="mini" id="map-3d-toggle" title="Basculer la vue 3D / 2D">3D / 2D</button>
@@ -1398,6 +1424,19 @@
         <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">
           Ouvrir sur Pictogrammers ↗
         </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal confirm">
+      <div class="modal-header">
+        <h2>Fichiers déjà présents</h2>
+      </div>
+      <div class="confirm-body" id="confirm-body"></div>
+      <div class="confirm-actions">
+        <button type="button" class="ghost" id="confirm-cancel">Annuler</button>
+        <button type="button" class="primary" id="confirm-ok">Écraser</button>
       </div>
     </div>
   </div>
@@ -2260,7 +2299,13 @@ ${inner}
       else localStorage.removeItem('mapbox_token');
     }
 
+    function setTokenWidgetVisible(visible) {
+      const widget = $('token-ctrl');
+      if (widget) widget.style.display = visible ? '' : 'none';
+    }
+
     async function applyMapboxToken() {
+      setTokenWidgetVisible(true);
       const token = getToken();
       if (!token) { toast('Colle d\u2019abord un token Mapbox', true); return; }
       if (!token.startsWith('pk.')) { toast('Le token doit commencer par "pk."', true); return; }
@@ -2338,6 +2383,7 @@ ${inner}
         const msg = (e && e.error && e.error.message) || '';
         console.warn('[Mapbox]', e);
         if (/access token|not authorized|401|403/i.test(msg)) {
+          setTokenWidgetVisible(true);
           toast('Token Mapbox invalide ou non autorisé', true);
         }
       });
@@ -2390,19 +2436,17 @@ ${inner}
           if (mapDragHappened) return;
           if (bubbleMarker) {
             bubbleMarker.setLngLat(e.lngLat);
-            updateElevation(e.lngLat);
           }
         });
 
         mapboxReady = true;
+        setTokenWidgetVisible(false);
 
         const badge = $('map-src-badge');
         badge.textContent = 'Fond : Mapbox satellite + terrain 3D';
         badge.className = 'src-badge mapbox';
 
         setTimeout(() => { mapboxMap.resize(); }, 100);
-
-        updateElevation(bubbleMarker.getLngLat());
       });
     }
 
@@ -2434,9 +2478,6 @@ ${inner}
       })
         .setLngLat(MAPBOX_CENTER)
         .addTo(mapboxMap);
-
-      bubbleMarker.on('drag', () => updateElevation(bubbleMarker.getLngLat()));
-      bubbleMarker.on('dragend', () => updateElevation(bubbleMarker.getLngLat()));
     }
 
     function updateBubbleMarker() {
@@ -2452,19 +2493,6 @@ ${inner}
       applySvgSize(el.querySelector('svg'), D);
 
       bubbleMarker.setOffset(computeBubbleOffset(D));
-    }
-
-    function updateElevation(lngLat) {
-      if (!mapboxMap || !lngLat) return;
-      let elev = null;
-      try {
-        elev = mapboxMap.queryTerrainElevation(lngLat, { exaggerated: false });
-      } catch (e) { /* ignore */ }
-      const display = (typeof elev === 'number' && isFinite(elev))
-        ? Math.round(elev) + ' m'
-        : '— m';
-      const el = $('elev-val');
-      if (el) el.textContent = display;
     }
 
     function toggle3D() {
@@ -2491,7 +2519,6 @@ ${inner}
         });
         if (bubbleMarker) {
           bubbleMarker.setLngLat(MAPBOX_CENTER);
-          updateElevation(MAPBOX_CENTER);
         }
       } else {
         mapPinX = 50; mapPinY = 50;
@@ -3261,13 +3288,81 @@ ${inner}
       }
     }
 
+    let confirmResolver = null;
+
+    function askOverwrite(conflicts) {
+      return new Promise(resolve => {
+        confirmResolver = resolve;
+        const items = conflicts.map(name => `<li>${esc(name)}</li>`).join('');
+        $('confirm-body').innerHTML =
+          `<p>Les fichiers suivants existent déjà dans le répertoire :</p>
+           <ul>${items}</ul>
+           <p>Voulez-vous les remplacer ?</p>`;
+        $('confirm-modal').classList.add('open');
+        $('confirm-ok').focus();
+      });
+    }
+
+    function resolveOverwrite(ok) {
+      if (!confirmResolver) return;
+      const resolve = confirmResolver;
+      confirmResolver = null;
+      $('confirm-modal').classList.remove('open');
+      resolve(ok);
+    }
+
+    function initConfirmModal() {
+      $('confirm-ok').addEventListener('click', () => resolveOverwrite(true));
+      $('confirm-cancel').addEventListener('click', () => resolveOverwrite(false));
+      $('confirm-modal').addEventListener('click', e => {
+        if (e.target === $('confirm-modal')) resolveOverwrite(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (!$('confirm-modal').classList.contains('open')) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          resolveOverwrite(false);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          resolveOverwrite(true);
+        }
+      });
+    }
+
     async function saveCurrentEtiquettes() {
       const o = readOptions();
       const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
-      for (const variant of ETIQUETTE_VARIANTS) {
-        const name = `${o.fullSlug}-${variant}.svg`;
-        const content = header + standaloneSVG(buildVariantData(o, variant));
-        await tauriInvoke('write_etiquette', { name, content });
+      const jobs = ETIQUETTE_VARIANTS.map(variant => ({
+        variant,
+        name: `${o.fullSlug}-${variant}.svg`
+      }));
+
+      let existing;
+      try {
+        existing = await tauriInvoke('list_etiquettes');
+      } catch (e) {
+        toast('Vérification des fichiers impossible : ' + e, true);
+        return;
+      }
+
+      const existingLower = new Set(
+        (Array.isArray(existing) ? existing : []).map(name => name.toLowerCase())
+      );
+      const conflicts = jobs
+        .filter(job => existingLower.has(job.name.toLowerCase()))
+        .map(job => job.name);
+
+      if (conflicts.length) {
+        const overwrite = await askOverwrite(conflicts);
+        if (!overwrite) {
+          toast('Enregistrement annulé');
+          return;
+        }
+      }
+
+      for (const job of jobs) {
+        const content = header + standaloneSVG(buildVariantData(o, job.variant));
+        await tauriInvoke('write_etiquette', { name: job.name, content });
       }
       await refreshEtiquettesList();
       toast('3 variantes enregistrées dans etiquettes ✓');
@@ -3350,6 +3445,7 @@ ${inner}
     safeCall('bindMapDrag', bindMapDrag);
     safeCall('bindMapUrlInput', bindMapUrlInput);
     safeCall('bindBubbleZoom', bindBubbleZoom);
+    safeCall('initConfirmModal', initConfirmModal);
     safeCall('protectMapboxToken', protectMapboxToken);
     safeCall('render', render);
 

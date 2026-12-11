@@ -96,6 +96,10 @@ Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
     la validation applique l'icône et ferme la modale.
 12. Un fichier modifié par le programme externe déclenche `etiquette-changed`
     côté Rust (l'interface simplifiée ne l'affiche plus).
+13. Enregistrer alors qu'un fichier existe déjà : la modale de confirmation
+    apparaît ; « Annuler » n'écrit rien, « Écraser » remplace les trois fichiers.
+14. Une fois Mapbox chargé, le widget token disparaît ; il réapparaît si le
+    token est refusé.
 
 ## 6. Git
 

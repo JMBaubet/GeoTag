@@ -55,11 +55,15 @@ temps réel.
 - Colonne carte **80 %** / aperçus **20 %** : damier en haut, fond blanc en
   bas, trois variantes droite/centre/gauche dans chaque moitié. Le sélecteur
   Satellite/Damier/Clair/Carte a été supprimé.
-- En Tauri, le bouton principal écrit **trois fichiers** (`center`, `left`,
-  `right`) avec en-tête XML ; en navigateur, le téléchargement Blob est
+- Variantes Centre / Gauche / Droite dans la toolbar de visualisation ;
+  l'altitude n'est plus affichée.
+- En Tauri, le bouton principal vérifie les fichiers existants, demande
+  confirmation en cas de conflit, puis écrit **trois fichiers** (`center`,
+  `left`, `right`) avec en-tête XML ; en navigateur, le téléchargement Blob est
   conservé.
 - Token Mapbox masqué (`type="password"`), copie/coupe/menu contextuel
-  bloqués ; il reste stocké dans `localStorage`.
+  bloqués ; le widget token disparaît quand Mapbox est chargé et réapparaît si
+  le token est refusé ; il reste stocké dans `localStorage`.
 - Modale MDI agrandie (~150 %) : clic = sélection en attente, bouton vert
   **Valider**, double-clic = validation directe.
 - Le bouton d'enregistrement écrit trois fichiers ; la section « Étiquettes

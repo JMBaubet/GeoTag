@@ -32,6 +32,11 @@
 - `app.withGlobalTauri` activé pour exposer `window.__TAURI__`.
 - Port de développement déplacé de `1420` à `1421` (Vite et `devUrl` Tauri)
   pour cohabiter avec VisuGPS2.
+- Variantes Centre / Gauche / Droite déplacées dans la toolbar de
+  visualisation ; widget d'altitude supprimé.
+- Widget token Mapbox masqué lorsque la carte est chargée, réaffiché si le
+  token est refusé.
+- Confirmation d'écrasement avant l'enregistrement si un fichier existe déjà.
 
 ### Supprimé
 

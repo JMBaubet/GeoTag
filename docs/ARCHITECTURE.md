@@ -119,10 +119,15 @@ l'initialisation Tauri et aux points d'entrée/sortie fichiers.
   inline évite le fond blanc que certains WebView appliquent aux filtres SVG
   dans une `<img>` ; les IDs de `defs` sont suffixés par moitié et variante pour
   éviter les collisions. Elle est appelée à la fin de `render()`.
-- `saveCurrentEtiquettes()` : écrit `center`, `left`, `right` avec un en-tête
-  XML.
+- `saveCurrentEtiquettes()` : vérifie via `list_etiquettes` les fichiers
+  existants, demande confirmation en cas de conflit, puis écrit `center`,
+  `left`, `right` avec un en-tête XML.
+- `askOverwrite()` / `initConfirmModal()` : modale « Fichiers déjà présents »
+  avec les boutons Annuler / Écraser.
 - `scheduleEtiquettesRefresh(name)` : debounce 150 ms des événements watcher.
 - `protectMapboxToken()` : bloque `copy`, `cut`, `contextmenu`, `dragstart`.
+- `setTokenWidgetVisible(visible)` : masque le widget token quand Mapbox est
+  chargé, le réaffiche sur erreur d'authentification.
 - `initTauri()` : adapte le libellé du bouton, affiche le chemin si l'élément
   existe, installe `listen('etiquette-changed')` et charge la liste si elle est
   présente.
@@ -150,6 +155,11 @@ contient désormais :
 La colonne gauche affiche toujours la carte : Mapbox si un token est appliqué,
 sinon le fond procédural ou l'image de fond détectée. `setBg('map')` est appelé
 au démarrage.
+
+La toolbar de visualisation (`.map-controls`) regroupe le token, le zoom, le
+sélecteur de variante Centre / Gauche / Droite, 3D/2D et Recentrer. Le widget
+d'altitude a été retiré. Quand Mapbox est chargé, le widget token est masqué ;
+il réapparaît si le token est refusé.
 
 ### 4.4 Modale MDI
 
@@ -184,11 +194,15 @@ Sans `window.__TAURI__` :
 ```
 Clic « Enregistrer les 3 variantes »
   → saveCurrentEtiquettes()
+      → list_etiquettes() (détection des conflits)
+      → si conflit : modale « Fichiers déjà présents » (Annuler / Écraser)
       → write_etiquette(<fullSlug>-center.svg, …)
       → write_etiquette(<fullSlug>-left.svg, …)
       → write_etiquette(<fullSlug>-right.svg, …)
       → toast de confirmation
 ```
+
+Si l'utilisateur annule la confirmation, aucun fichier n'est écrit.
 
 Le watcher voit ces écritures et émet des événements ; le frontend les
 regroupe grâce au debounce de 150 ms.
@@ -247,3 +261,5 @@ exposés que par l'API globale.
   le debounce frontend les agrège.
 - Aucun mécanisme de suppression/renommage n'est exposé ; l'interface
   simplifiée n'affiche plus de liste ni d'aperçu de fichier enregistré.
+- Une fois Mapbox chargé, le widget token est masqué ; pour changer de token,
+  il faut vider `localStorage` ou relancer l'application.

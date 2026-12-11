@@ -10,10 +10,12 @@ de fichiers partagés avec VisuGPS2.
 - Édition d'étiquettes : texte, palette Material Design, icône locale ou
   Material Design Icons (7 000+), variantes **centre / gauche / droite**.
 - Prévisualisation sur carte Mapbox satellite + terrain 3D (token public requis),
-  avec repli procédural hors ligne.
+  avec repli procédural hors ligne ; le widget token se masque une fois la
+  carte chargée.
 - Colonne d'aperçus 20 % : les trois variantes sur damier puis sur fond blanc.
 - Enregistrement des **trois variantes** dans le répertoire partagé
-  `.../com.jean-marc.baubet.visugps2/etiquettes`.
+  `.../com.jean-marc.baubet.visugps2/etiquettes`, avec confirmation si des
+  fichiers existent déjà.
 - Écoute des créations/modifications externes par le watcher Rust (événement
   `etiquette-changed`) ; la liste correspondante a été retirée de l'interface
   simplifiée.
