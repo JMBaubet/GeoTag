@@ -42,7 +42,7 @@ alignés sur le même port.
 
 `saveCurrentEtiquettes()` construit `${o.fullSlug}-${variant}.svg`. Pour changer
 le schéma, modifier uniquement cette fonction ; les commandes Rust acceptent
-tout nom `.svg` valide. Vérifier ensuite la liste et le watcher.
+tout nom `.svg` valide. Vérifier ensuite les fichiers écrits et le watcher.
 
 ### Ajouter un champ dans la barre latérale
 
@@ -58,7 +58,7 @@ Voir `docs/BRANDING.md` : modifier le SVG source puis `npm run icon`.
 
 | Symptôme | Piste |
 |---|---|
-| La liste ne se met pas à jour | Vérifier les logs stderr `[etiquettes] surveillance active : …` au lancement. |
+| Les modifications externes ne sont pas prises en compte | Vérifier les logs stderr `[etiquettes] surveillance active : …` au lancement. |
 | `etiquettes_dir` échoue | Vérifier les droits sur `~/Library/Application Support/...`. |
 | Token refusé | Il doit commencer par `pk.` ; la modale d'erreur Mapbox le signale. |
 | Carte absente | Vérifier le réseau (CDN Mapbox) et la console WebView. |
@@ -66,8 +66,8 @@ Voir `docs/BRANDING.md` : modifier le SVG source puis `npm run icon`.
 | `requires rustc 1.92` | `rustup update stable`. |
 | Page blanche | Ouvrir la console : une erreur avant les blocs `GO` interrompt le script. |
 
-Le chemin affiché sous « Étiquettes enregistrées » provient de
-`etiquettes_dir` ; il sert de diagnostic immédiat.
+Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
+(console ou appel direct).
 
 ## 5. Checklist de validation
 
@@ -76,9 +76,11 @@ Le chemin affiché sous « Étiquettes enregistrées » provient de
 1. `npm run tauri dev` ouvre la fenêtre GeoTag avec l'interface.
 2. `await window.__TAURI__.core.invoke('etiquettes_dir')` retourne le chemin
    `…/visugps2/etiquettes`.
-3. Créer manuellement `test.svg` dans ce répertoire : la liste se rafraîchit.
+3. Créer manuellement `test.svg` dans ce répertoire : le watcher émet un
+   événement (vérifier les logs Rust) ; l'interface simplifiée n'affiche plus
+   de liste.
 4. Cliquer sur le bouton d'enregistrement : les trois fichiers apparaissent
-   dans le répertoire et dans la liste.
+   dans le répertoire.
 5. `read_etiquette("../secret")` retourne une erreur (test Rust + test manuel).
 6. Ouvrir `index.html` via `npm run dev` : téléchargement Blob, aucune erreur
    `invoke`.
@@ -92,8 +94,8 @@ Le chemin affiché sous « Étiquettes enregistrées » provient de
 10. La modale MDI affiche des icônes ~150 % plus grandes.
 11. Sélectionner une icône fait apparaître **✓ Valider** en haut à droite ;
     la validation applique l'icône et ferme la modale.
-12. Un fichier modifié par le programme externe rafraîchit la liste et
-    l'aperçu s'il est sélectionné.
+12. Un fichier modifié par le programme externe déclenche `etiquette-changed`
+    côté Rust (l'interface simplifiée ne l'affiche plus).
 
 ## 6. Git
 

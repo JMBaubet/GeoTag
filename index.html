@@ -393,12 +393,6 @@
       margin-top: 0;
     }
 
-    .map-controls input[type=file] {
-      color: #9da7b3;
-      font-size: 10.5px;
-      max-width: 130px;
-    }
-
     .map-controls .src-badge {
       display: inline-flex;
       align-items: center;
@@ -721,37 +715,6 @@
       display: block;
       overflow: visible;
       shape-rendering: geometricPrecision;
-    }
-
-    details.code {
-      border-top: 1px solid #30363d;
-      background: #0d1117
-    }
-
-    details.code summary {
-      padding: 11px 20px;
-      cursor: pointer;
-      font-size: 12px;
-      color: #7d8590;
-      text-transform: uppercase;
-      letter-spacing: .8px;
-      user-select: none;
-    }
-
-    details.code summary:hover {
-      color: #e6edf3
-    }
-
-    details.code pre {
-      margin: 0;
-      padding: 0 20px 20px;
-      max-height: 340px;
-      overflow: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11.5px;
-      line-height: 1.55;
-      color: #79c0ff;
-      white-space: pre;
     }
 
     .toast {
@@ -1335,7 +1298,6 @@
 
       <div class="actions">
         <button class="primary" id="btn-download">⬇ Télécharger le SVG</button>
-        <button class="ghost" id="btn-copy">Copier le code SVG</button>
       </div>
     </aside>
 
@@ -1369,10 +1331,8 @@
         <button type="button" class="mini" id="map-3d-toggle" title="Basculer la vue 3D / 2D">3D / 2D</button>
         <button type="button" class="mini" id="map-reset">Recentrer</button>
 
-        <!-- Fallback uniquement (masqué quand Mapbox est actif) -->
+        <!-- Fallback URL uniquement (masqué quand Mapbox est actif) -->
         <div class="fallback-only" style="gap:8px;align-items:center">
-          <span style="font-size:10.5px;color:#6e7681">|</span>
-          <input type="file" id="map-file" accept="image/*" title="Charger une image de fond">
           <input type="text" id="map-url" placeholder="URL d'une image de fond" style="width:200px">
         </div>
 
@@ -1396,11 +1356,6 @@
           <div class="sp-half sp-white" id="sp-white"></div>
         </aside>
       </div>
-
-      <details class="code">
-        <summary>Code SVG généré</summary>
-        <pre id="code"></pre>
-      </details>
     </main>
   </div>
 
@@ -2156,37 +2111,14 @@ ${inner}
     }
 
     /* =====================================================================
-       17. UPLOAD / URL FALLBACK — protégé contre les éléments manquants
+       17. URL DE FOND FALLBACK — protégé contre les éléments manquants
        ===================================================================== */
-    function bindMapImageInputs() {
+    function bindMapUrlInput() {
       const img = $('map-img');
       const bg = $('map-bg');
       const badge = $('map-src-badge');
 
-      const fileInput = $('map-file');
       const urlInput = $('map-url');
-
-      if (fileInput) {
-        fileInput.addEventListener('change', e => {
-          if (mapboxReady) return;
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = ev => {
-            img.onload = () => {
-              img.style.display = 'block';
-              bg.style.display = 'none';
-              mapSource = 'override';
-              badge.textContent = `Fond : ${file.name}`;
-              badge.className = 'src-badge override';
-              if (urlInput) urlInput.value = '';
-              if (currentBg === 'map') layoutMapViewport();
-            };
-            img.src = ev.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
 
       if (urlInput) {
         let urlTimer;
@@ -2202,7 +2134,6 @@ ${inner}
               mapSource = 'override';
               badge.textContent = `Fond : ${url.split('/').pop()}`;
               badge.className = 'src-badge override';
-              if (fileInput) fileInput.value = '';
               if (currentBg === 'map') layoutMapViewport();
             };
             img.onerror = () => { toast('Image inaccessible'); };
@@ -2619,7 +2550,6 @@ ${inner}
         ? combinedSVG(o)
         : standaloneSVG(buildVariantData(o, o.variant));
       $('preview').innerHTML = currentSVG;
-      $('code').textContent = currentSVG;
       renderIconPreview();
       syncIconStyleSelector();
       syncVariantHighlight();
@@ -2754,18 +2684,6 @@ ${inner}
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       toast('SVG téléchargé ✓');
-    });
-
-    $('btn-copy').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(currentSVG);
-        toast('Code SVG copié ✓');
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = currentSVG; document.body.appendChild(ta);
-        ta.select(); document.execCommand('copy'); ta.remove();
-        toast('Code SVG copié ✓');
-      }
     });
 
     $('mapbox-apply').addEventListener('click', applyMapboxToken);
@@ -3330,7 +3248,6 @@ ${inner}
       try {
         const content = await tauriInvoke('read_etiquette', { name });
         selectedEtiquette = name;
-        $('code').textContent = content;
         img.src = svgDataUrl(content);
         img.style.display = 'block';
         hint.style.display = 'none';
@@ -3431,7 +3348,7 @@ ${inner}
     safeCall('initQuickTags', initQuickTags);
     safeCall('initModalEvents', initModalEvents);
     safeCall('bindMapDrag', bindMapDrag);
-    safeCall('bindMapImageInputs', bindMapImageInputs);
+    safeCall('bindMapUrlInput', bindMapUrlInput);
     safeCall('bindBubbleZoom', bindBubbleZoom);
     safeCall('protectMapboxToken', protectMapboxToken);
     safeCall('render', render);

@@ -17,7 +17,6 @@
   - watcher `notify` non récursif émettant `etiquette-changed` ;
   - tests unitaires de validation et de filtrage d'événements.
 - Frontend :
-  - section « Étiquettes enregistrées » (liste, aperçu, rafraîchissement) ;
   - sauvegarde des variantes centre, gauche et droite ;
   - écoute des modifications externes avec debounce ;
   - disposition carte 80 % / aperçus 20 % (damier et fond blanc) ;
@@ -33,6 +32,14 @@
 - `app.withGlobalTauri` activé pour exposer `window.__TAURI__`.
 - Port de développement déplacé de `1420` à `1421` (Vite et `devUrl` Tauri)
   pour cohabiter avec VisuGPS2.
+
+### Supprimé
+
+- Panneau « Code SVG généré » et bouton « Copier le code SVG ».
+- Sélecteur de fichier de fond (« Choose File ») ; le champ URL de fond reste
+  disponible.
+- Section « Étiquettes enregistrées » et variante « Toutes », retirées lors de
+  la simplification de l'interface.
 
 ### Sécurité
 

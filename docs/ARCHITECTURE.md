@@ -105,7 +105,7 @@ Le fichier conserve son découpage historique en sections numérotées :
 | 20 | `readOptions` / `render` |
 | 21–22 | Initialisation UI et écouteurs |
 | 23–26 | MDI : catalogue, modale, mots-clés |
-| 27 | **Intégration Tauri** : liste, aperçu, sauvegarde, watcher, token |
+| 27 | **Intégration Tauri** : sauvegarde, écouteur d'événements, token |
 
 Le moteur SVG (`buildVariantData`, `bodyFor`, `standaloneSVG`, `combinedSVG`)
 et la logique Mapbox ne sont pas modifiés : les ajouts se limitent à
@@ -119,16 +119,18 @@ l'initialisation Tauri et aux points d'entrée/sortie fichiers.
   inline évite le fond blanc que certains WebView appliquent aux filtres SVG
   dans une `<img>` ; les IDs de `defs` sont suffixés par moitié et variante pour
   éviter les collisions. Elle est appelée à la fin de `render()`.
-- `refreshEtiquettesList()` : alimente `#in-saved-list`.
-- `loadEtiquettePreview(name)` : `read_etiquette` → aperçu `<img>` + contenu
-  dans le panneau « Code SVG généré ».
 - `saveCurrentEtiquettes()` : écrit `center`, `left`, `right` avec un en-tête
-  XML, puis rafraîchit la liste.
+  XML.
 - `scheduleEtiquettesRefresh(name)` : debounce 150 ms des événements watcher.
 - `protectMapboxToken()` : bloque `copy`, `cut`, `contextmenu`, `dragstart`.
-- `initTauri()` : affiche la section « Étiquettes enregistrées », adapte le
-  libellé du bouton, affiche le chemin, installe `listen('etiquette-changed')`
-  puis charge la liste.
+- `initTauri()` : adapte le libellé du bouton, affiche le chemin si l'élément
+  existe, installe `listen('etiquette-changed')` et charge la liste si elle est
+  présente.
+
+> La section « Étiquettes enregistrées » et le panneau de code ayant été
+> retirés de l'interface simplifiée, `refreshEtiquettesList` et
+> `loadEtiquettePreview` restent définies mais n'ont plus de point d'entrée
+> visible.
 
 ### 4.3 Disposition 80/20
 
@@ -143,7 +145,6 @@ contient désormais :
 └── .side-previews
     ├── .sp-half.sp-checker  (3 variantes sur damier)
     └── .sp-half.sp-white    (3 variantes sur fond blanc)
-details.code
 ```
 
 La colonne gauche affiche toujours la carte : Mapbox si un token est appliqué,
@@ -163,7 +164,7 @@ au démarrage.
 Sans `window.__TAURI__` :
 
 - `initTauri()` ne fait rien ;
-- la section « Étiquettes enregistrées » reste masquée ;
+- la section « Étiquettes enregistrées » n'est plus présente ;
 - le bouton principal conserve le téléchargement Blob historique ;
 - aucun appel `invoke` n'est effectué.
 
@@ -174,7 +175,7 @@ Sans `window.__TAURI__` :
 1. `initUI`, références MDI, événements, drag, zoom.
 2. `render()` : SVG principal + six aperçus.
 3. `setBg('map')` : la carte occupe la colonne gauche.
-4. Si Tauri : `initTauri()` (liste + écouteur).
+4. Si Tauri : `initTauri()` (libellé, écouteur, chemin).
 5. Si token en `localStorage` : `applyMapboxToken()` après 100 ms.
    Sinon : `applyAutoImage()` (image de fond éventuelle, sinon procédural).
 
@@ -186,7 +187,6 @@ Clic « Enregistrer les 3 variantes »
       → write_etiquette(<fullSlug>-center.svg, …)
       → write_etiquette(<fullSlug>-left.svg, …)
       → write_etiquette(<fullSlug>-right.svg, …)
-      → refreshEtiquettesList()
       → toast de confirmation
 ```
 
@@ -196,8 +196,9 @@ regroupe grâce au debounce de 150 ms.
 ### 5.3 Arrivée externe
 
 Un programme Rust externe écrit `nouveau.svg` dans le répertoire :
-`notify` → `etiquette-changed` → `scheduleEtiquettesRefresh` → liste
-rafraîchie ; si le fichier est celui affiché, son aperçu est rechargé.
+`notify` → `etiquette-changed` → `scheduleEtiquettesRefresh`. L'écouteur reste
+installé ; l'interface simplifiée n'affiche plus de liste, l'événement n'a donc
+plus d'effet visible.
 
 ## 6. Configuration
 
@@ -244,6 +245,5 @@ exposés que par l'API globale.
   les icônes locales restent disponibles.
 - Les événements `notify` peuvent être multiples pour une même écriture ;
   le debounce frontend les agrège.
-- Aucun mécanisme de suppression/renommage n'est exposé : un fichier supprimé
-  hors application disparaît de la liste, mais l'aperçu courant peut rester
-  affiché jusqu'à la prochaine sélection.
+- Aucun mécanisme de suppression/renommage n'est exposé ; l'interface
+  simplifiée n'affiche plus de liste ni d'aperçu de fichier enregistré.

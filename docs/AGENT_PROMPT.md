@@ -20,7 +20,7 @@ Lis dans cet ordre :
 5. `docs/CHANGELOG.md`
 6. `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
    `src-tauri/capabilities/default.json`
-7. `index.html` (frontend unique, ~2 700 lignes) : **ne pas le réécrire**
+7. `index.html` (frontend unique) : **ne pas le réécrire**
 
 Puis vérifie l'état réel avec `git status`, `git log --oneline` et les tests.
 
@@ -62,8 +62,9 @@ temps réel.
   bloqués ; il reste stocké dans `localStorage`.
 - Modale MDI agrandie (~150 %) : clic = sélection en attente, bouton vert
   **Valider**, double-clic = validation directe.
-- Section « Étiquettes enregistrées » : liste, aperçu et rafraîchissement
-  automatique sur événement watcher (debounce 150 ms).
+- Le bouton d'enregistrement écrit trois fichiers ; la section « Étiquettes
+  enregistrées » et le panneau de code ont été retirés de l'interface
+  simplifiée. L'écouteur watcher reste installé (debounce 150 ms).
 - Identité visuelle validée : étiquette néon **orange → rouge** sur fond bleu
   nuit (`assets/geotag-icon.svg`, pipeline `npm run icon`).
 

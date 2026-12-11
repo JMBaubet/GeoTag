@@ -14,8 +14,9 @@ de fichiers partagés avec VisuGPS2.
 - Colonne d'aperçus 20 % : les trois variantes sur damier puis sur fond blanc.
 - Enregistrement des **trois variantes** dans le répertoire partagé
   `.../com.jean-marc.baubet.visugps2/etiquettes`.
-- Liste des étiquettes enregistrées, aperçu et rafraîchissement en temps réel
-  lorsqu'un programme Rust externe crée ou modifie un `.svg`.
+- Écoute des créations/modifications externes par le watcher Rust (événement
+  `etiquette-changed`) ; la liste correspondante a été retirée de l'interface
+  simplifiée.
 - Token Mapbox masqué et non copiable depuis l'interface.
 - Mode navigateur conservé : téléchargement Blob, aucune dépendance Tauri.
 
