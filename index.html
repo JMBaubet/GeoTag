@@ -89,6 +89,39 @@
   .seg button.on{background:#1f6feb;color:#fff}
 
   /* =================================================================
+     STAGE 80/20 — carte à gauche, aperçus des variantes à droite
+     ================================================================= */
+  .stage-body{
+    flex:1;min-height:0;display:grid;
+    grid-template-columns:minmax(0,4fr) minmax(170px,1fr);
+  }
+  .stage-body .canvas{min-height:0;height:100%}
+  .side-previews{
+    display:grid;grid-template-rows:1fr 1fr;min-height:0;
+    border-left:1px solid #30363d;background:#161b22;
+  }
+  .sp-half{
+    display:flex;flex-direction:column;gap:6px;padding:10px;
+    min-height:0;overflow:hidden;
+  }
+  .sp-checker{
+    background-color:#fff;
+    background-image:
+      linear-gradient(45deg,#d0d0d0 25%,transparent 25%),
+      linear-gradient(-45deg,#d0d0d0 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#d0d0d0 75%),
+      linear-gradient(-45deg,transparent 75%,#d0d0d0 75%);
+    background-size:18px 18px;
+    background-position:0 0,0 9px,9px -9px,-9px 0;
+  }
+  .sp-white{background:#fff;border-top:1px solid #30363d}
+  .sp-item{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  .sp-item svg{
+    max-width:100%;max-height:100%;width:auto;height:auto;
+    overflow:visible;
+  }
+
+  /* =================================================================
      MAP CONTROLS
      ================================================================= */
   .map-controls{
@@ -122,6 +155,7 @@
   .token-ctrl input{
     width:220px;padding:4px 8px;font-size:11px;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    user-select:none;-webkit-user-select:none;
   }
   .token-ctrl .lbl{
     font-size:10.5px;color:#7d8590;text-transform:uppercase;letter-spacing:.5px;
@@ -297,6 +331,23 @@
     text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px;font-family:inherit;
   }
 
+  /* =================================================================
+     ÉTIQUETTES ENREGISTRÉES (mode Tauri)
+     ================================================================= */
+  .saved-tools{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .saved-dir{
+    flex:1;min-width:0;font-size:9.5px;color:#6e7681;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .saved-preview{
+    margin-top:10px;min-height:92px;padding:8px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:#0d1117;border:1px dashed #30363d;border-radius:6px;
+  }
+  .saved-preview img{max-width:100%;max-height:110px;object-fit:contain}
+  .saved-preview span{font-size:10.5px;color:#6e7681;text-align:center}
+
   .modal-backdrop{
     position:fixed;inset:0;background:rgba(1,4,9,.78);backdrop-filter:blur(3px);
     display:none;align-items:center;justify-content:center;z-index:1000;padding:24px;
@@ -320,6 +371,13 @@
     font-family:inherit;
   }
   .modal-header button.close:hover{border-color:#f85149;color:#f85149}
+  .modal-header button.validate{
+    background:#238636;border:1px solid #2ea043;color:#fff;
+    padding:7px 14px;border-radius:6px;cursor:pointer;
+    font-size:12px;font-weight:600;font-family:inherit;white-space:nowrap;
+  }
+  .modal-header button.validate:hover{background:#2ea043}
+  .modal-header button.validate:disabled{opacity:.5;cursor:default}
   .diag{
     padding:8px 20px;font-size:11px;border-bottom:1px solid #30363d;
     display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#0d1117;
@@ -357,23 +415,23 @@
     animation:spin .8s linear infinite;margin-bottom:10px;
   }
   @keyframes spin{to{transform:rotate(360deg)}}
-  .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+  .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
   .icon-tile{
     display:flex;flex-direction:column;align-items:center;gap:5px;
-    padding:10px 6px 8px;border-radius:7px;cursor:pointer;
+    padding:15px 9px 12px;border-radius:7px;cursor:pointer;
     border:1px solid transparent;transition:.12s;
     text-align:center;color:#9da7b3;background:#0d1117;
   }
   .icon-tile:hover{background:#1c2128;border-color:#30363d;color:#e6edf3}
   .icon-tile.selected{background:#1f6feb22;border-color:#58a6ff;color:#e6edf3}
   .icon-tile .glyph{
-    width:26px;height:26px;background-color:currentColor;
+    width:39px;height:39px;background-color:currentColor;
     -webkit-mask-position:center;mask-position:center;
     -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
     -webkit-mask-size:contain;mask-size:contain;
   }
   .icon-tile .name{
-    font-size:9.5px;line-height:1.2;word-break:break-all;
+    font-size:11px;line-height:1.2;word-break:break-all;
     max-width:100%;overflow:hidden;text-overflow:ellipsis;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   }
@@ -392,6 +450,11 @@
     .sidebar{position:static;height:auto;max-height:none}
     .modal{max-height:92vh}
     .token-ctrl input{width:160px}
+    .stage-body{grid-template-columns:1fr}
+    .side-previews{
+      grid-template-rows:1fr 1fr;min-height:220px;
+      border-left:none;border-top:1px solid #30363d;
+    }
   }
 </style>
 </head>
@@ -415,6 +478,21 @@
       <div class="slug-preview">
         <span class="lbl">Slug complet</span>
         <span id="slug-preview-value">col-red-500-center</span>
+      </div>
+    </fieldset>
+
+    <fieldset id="saved-fieldset" style="display:none">
+      <legend>Étiquettes enregistrées</legend>
+      <label>Fichier
+        <select id="in-saved-list"><option value="">—</option></select>
+      </label>
+      <div class="saved-tools">
+        <button type="button" class="mini" id="btn-refresh-etiquettes">↻ Rafraîchir</button>
+        <span class="saved-dir" id="saved-dir-hint" title=""></span>
+      </div>
+      <div class="saved-preview" id="saved-preview">
+        <img id="saved-preview-img" alt="" style="display:none">
+        <span id="saved-preview-hint">Sélectionnez un fichier…</span>
       </div>
     </fieldset>
 
@@ -488,12 +566,6 @@
   <main class="stage">
     <div class="toolbar">
       <span class="title">Prévisualisation</span>
-      <div class="seg" id="bgseg">
-        <button data-bg="sat" class="on">Satellite</button>
-        <button data-bg="grid">Damier</button>
-        <button data-bg="light">Clair</button>
-        <button data-bg="map">Carte</button>
-      </div>
     </div>
 
     <div class="map-controls" id="map-controls" style="display:none">
@@ -501,7 +573,7 @@
 
       <div class="token-ctrl" title="Token public Mapbox (pk.…)">
         <span class="lbl">Token</span>
-        <input type="text" id="mapbox-token" placeholder="pk.eyJ1Ijoi…" autocomplete="off" spellcheck="false">
+        <input type="password" id="mapbox-token" placeholder="pk.eyJ1Ijoi…" autocomplete="new-password" spellcheck="false">
         <button type="button" class="mini accent" id="mapbox-apply">Appliquer</button>
       </div>
 
@@ -530,6 +602,7 @@
       <span class="hint">Clic-glisser déplace la carte · clic sur la carte place la pointe</span>
     </div>
 
+    <div class="stage-body">
     <div class="canvas bg-sat" id="canvas">
       <div id="preview"></div>
 
@@ -541,7 +614,13 @@
       </div>
     </div>
 
-    <details class="code">
+    <aside class="side-previews" aria-label="Aperçus des trois variantes">
+      <div class="sp-half sp-checker" id="sp-checker"></div>
+      <div class="sp-half sp-white" id="sp-white"></div>
+    </aside>
+  </div>
+
+  <details class="code">
       <summary>Code SVG généré</summary>
       <pre id="code"></pre>
     </details>
@@ -553,6 +632,7 @@
     <div class="modal-header">
       <h2>Parcourir les icônes Material Design Icons</h2>
       <span class="counter" id="mdi-counter">…</span>
+      <button type="button" class="validate" id="mdi-validate" style="display:none" title="Appliquer l'icône sélectionnée">✓ Valider</button>
       <button type="button" class="close" id="mdi-close" aria-label="Fermer">✕</button>
     </div>
 
@@ -603,6 +683,12 @@ function safeCall(name, fn){
   try { fn(); }
   catch(e){ console.error(`[init] échec dans "${name}" :`, e); }
 }
+
+/* ===== 0. ENVIRONNEMENT ===== */
+// Le frontend doit rester utilisable hors Tauri (ouverture directe du fichier
+// ou `npm run dev` dans un navigateur) : toutes les fonctions desktop sont
+// conditionnées par ce drapeau.
+const IS_TAURI = typeof window.__TAURI__ !== 'undefined' && !!window.__TAURI__.core;
 
 /* ===== 1. PALETTE MATERIAL ===== */
 const MATERIAL = {
@@ -907,6 +993,7 @@ const $ = id => document.getElementById(id);
 let slugTouched    = false;
 let currentMdiName = null;
 let currentMdiPath = null;
+let mdiPendingName = null;
 let currentSVG     = '';
 let currentBg      = 'sat';
 let mapPinX        = 50;
@@ -1717,6 +1804,8 @@ function render(){
 
   if (bubbleMarker) updateBubbleMarker();
   else if (currentBg === 'map') renderMapBubble();
+
+  renderSidePreviews();
 }
 
 function renderIconPreview(){
@@ -1826,13 +1915,13 @@ $('in-icon-mdi-name').addEventListener('keydown', e => {
   }
 });
 
-$('bgseg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  [...$('bgseg').children].forEach(x => x.classList.toggle('on', x === b));
-  setBg(b.dataset.bg);
-});
+$('btn-download').addEventListener('click', async () => {
+  if (IS_TAURI){
+    try { await saveCurrentEtiquettes(); }
+    catch(e){ toast('Enregistrement impossible : ' + e, true); }
+    return;
+  }
 
-$('btn-download').addEventListener('click', () => {
   const o = readOptions();
   const svg = currentSVG.startsWith('<?xml') ? currentSVG : '<?xml version="1.0" encoding="UTF-8"?>\n' + currentSVG;
   const blob = new Blob([svg], {type:'image/svg+xml;charset=utf-8'});
@@ -2191,6 +2280,8 @@ const mdiModal = {
 };
 
 function openMdiModal(){
+  mdiPendingName = currentMdiName;
+  updateMdiValidateButton();
   mdiModal.el.classList.add('open');
   setTimeout(() => mdiModal.search.focus(), 50);
   if (!mdiModal.initialized){
@@ -2215,6 +2306,21 @@ function openMdiModal(){
 }
 
 function closeMdiModal(){ mdiModal.el.classList.remove('open'); }
+
+function updateMdiValidateButton(){
+  const btn = $('mdi-validate');
+  if (!btn) return;
+  btn.style.display = mdiPendingName ? '' : 'none';
+  btn.disabled = !mdiPendingName;
+}
+
+async function validateMdiSelection(){
+  if (!mdiPendingName) return;
+  const name = mdiPendingName;
+  await selectMdiIcon(name);
+  // En cas d'échec du chargement, la modale reste ouverte pour réessayer.
+  if (currentMdiName === name) closeMdiModal();
+}
 
 function updateDiag(){
   const d = mdiCatalogDiag;
@@ -2255,14 +2361,16 @@ function renderMdiGrid(){
       `Aucune icône pour « <strong>${esc(q)}</strong> ».<br><br>
        Essayez un mot-clé plus simple ou consultez
        <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">pictogrammers.com ↗</a>.`;
+    updateMdiValidateButton();
     return;
   }
 
   mdiModal.noresult.style.display = 'none';
   mdiModal.grid.style.display = '';
 
+  const selectedName = mdiPendingName || currentMdiName;
   const html = results.map(icon => {
-    const sel = (icon.name === currentMdiName) ? ' selected' : '';
+    const sel = (icon.name === selectedName) ? ' selected' : '';
     const url = `${MDI_SVG_BASE}/${icon.name}.svg`;
     return `<div class="icon-tile${sel}" data-icon="${esc(icon.name)}" title="${esc(icon.name)}">
       <div class="glyph" style="-webkit-mask-image:url('${url}');mask-image:url('${url}')"></div>
@@ -2274,6 +2382,7 @@ function renderMdiGrid(){
     ? `<div class="more-hint">240 icônes affichées — précisez la recherche pour affiner.</div>` : '';
 
   mdiModal.grid.innerHTML = html + more;
+  updateMdiValidateButton();
 }
 
 /* ===== 26. MOTS-CLÉS RAPIDES ===== */
@@ -2318,15 +2427,173 @@ function initModalEvents(){
     clearTimeout(timer);
     timer = setTimeout(renderMdiGrid, 100);
   });
-  $('mdi-grid').addEventListener('click', async e => {
+  $('mdi-grid').addEventListener('click', e => {
     const tile = e.target.closest('.icon-tile');
     if (!tile) return;
     const name = tile.dataset.icon;
-    if (name){ await selectMdiIcon(name); renderMdiGrid(); }
+    if (name){ mdiPendingName = name; renderMdiGrid(); }
   });
+  $('mdi-grid').addEventListener('dblclick', async e => {
+    const tile = e.target.closest('.icon-tile');
+    if (!tile || !tile.dataset.icon) return;
+    mdiPendingName = tile.dataset.icon;
+    await validateMdiSelection();
+  });
+  $('mdi-validate').addEventListener('click', validateMdiSelection);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && mdiModal.el.classList.contains('open')) closeMdiModal();
   });
+}
+
+/* =====================================================================
+   27. INTÉGRATION TAURI — fichiers et watcher
+   ===================================================================== */
+const ETIQUETTE_VARIANTS = ['center', 'left', 'right'];
+let etiquettesRefreshTimer = null;
+let selectedEtiquette    = null;
+
+function tauriInvoke(cmd, args){
+  return window.__TAURI__.core.invoke(cmd, args);
+}
+
+function svgDataUrl(svg){
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// Six aperçus de la colonne droite : trois variantes sur damier, trois sur blanc.
+// Rendu inline (et non en <img>) pour que les filtres SVG gardent un fond transparent.
+function renderSidePreviews(){
+  const o = readOptions();
+  const order = ['right', 'center', 'left'];
+  ['sp-checker', 'sp-white'].forEach(id => {
+    const host = $(id);
+    if (!host) return;
+    host.innerHTML = order.map(variant => {
+      const D = buildVariantData(o, variant);
+      // Suffixe d'ID pour éviter les collisions de defs entre les six aperçus.
+      const preview = Object.assign({}, D, { uid: `${id}-${variant}` });
+      return `<div class="sp-item">${standaloneSVG(preview)}</div>`;
+    }).join('');
+  });
+}
+
+async function refreshEtiquettesList(){
+  const select = $('in-saved-list');
+  if (!select) return;
+  try {
+    const files = await tauriInvoke('list_etiquettes');
+    const previous = select.value;
+    select.innerHTML = '<option value="">—</option>'
+      + files.map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+    if (files.includes(previous)) select.value = previous;
+  } catch(e){
+    toast('Liste des étiquettes indisponible : ' + e, true);
+  }
+}
+
+async function loadEtiquettePreview(name){
+  const img  = $('saved-preview-img');
+  const hint = $('saved-preview-hint');
+  if (!img || !hint) return;
+
+  if (!name){
+    selectedEtiquette = null;
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    hint.style.display = '';
+    hint.textContent = 'Sélectionnez un fichier…';
+    return;
+  }
+
+  try {
+    const content = await tauriInvoke('read_etiquette', { name });
+    selectedEtiquette = name;
+    $('code').textContent = content;
+    img.src = svgDataUrl(content);
+    img.style.display = 'block';
+    hint.style.display = 'none';
+    toast(`Étiquette « ${name} » chargée`);
+  } catch(e){
+    selectedEtiquette = null;
+    img.style.display = 'none';
+    hint.style.display = '';
+    hint.textContent = 'Lecture impossible';
+    toast('Lecture impossible : ' + e, true);
+  }
+}
+
+async function saveCurrentEtiquettes(){
+  const o = readOptions();
+  const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  for (const variant of ETIQUETTE_VARIANTS){
+    const name = `${o.fullSlug}-${variant}.svg`;
+    const content = header + standaloneSVG(buildVariantData(o, variant));
+    await tauriInvoke('write_etiquette', { name, content });
+  }
+  await refreshEtiquettesList();
+  toast('3 variantes enregistrées dans etiquettes ✓');
+}
+
+function scheduleEtiquettesRefresh(changedName){
+  clearTimeout(etiquettesRefreshTimer);
+  etiquettesRefreshTimer = setTimeout(async () => {
+    await refreshEtiquettesList();
+    if (changedName && changedName === selectedEtiquette){
+      await loadEtiquettePreview(changedName);
+    }
+  }, 150);
+}
+
+function protectMapboxToken(){
+  const input = $('mapbox-token');
+  if (!input) return;
+  ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(type => {
+    input.addEventListener(type, e => {
+      e.preventDefault();
+      toast('Le token Mapbox est protégé', true);
+    });
+  });
+}
+
+async function initTauri(){
+  if (!IS_TAURI) return;
+
+  const fieldset = $('saved-fieldset');
+  if (fieldset) fieldset.style.display = '';
+
+  const saveBtn = $('btn-download');
+  if (saveBtn){
+    saveBtn.textContent = '💾 Enregistrer les 3 variantes';
+    saveBtn.title = 'Écrit centre, gauche et droite dans le répertoire etiquettes';
+  }
+
+  try {
+    const dir = await tauriInvoke('etiquettes_dir');
+    const hint = $('saved-dir-hint');
+    if (hint){ hint.textContent = dir; hint.title = dir; }
+    console.info('[etiquettes] répertoire :', dir);
+  } catch(e){
+    console.warn('[etiquettes] etiquettes_dir :', e);
+  }
+
+  // Écoute installée avant le premier chargement pour ne pas rater un événement.
+  try {
+    await window.__TAURI__.event.listen('etiquette-changed', event => {
+      const payload = (event && event.payload) || {};
+      scheduleEtiquettesRefresh(payload.name);
+    });
+  } catch(e){
+    console.error('[etiquettes] écoute des événements impossible :', e);
+  }
+
+  await refreshEtiquettesList();
+}
+
+if ($('in-saved-list')){
+  $('in-saved-list').addEventListener('change', e => loadEtiquettePreview(e.target.value));
+}
+if ($('btn-refresh-etiquettes')){
+  $('btn-refresh-etiquettes').addEventListener('click', () => refreshEtiquettesList());
 }
 
 window.addEventListener('resize', () => {
@@ -2344,7 +2611,19 @@ safeCall('initModalEvents',     initModalEvents);
 safeCall('bindMapDrag',         bindMapDrag);
 safeCall('bindMapImageInputs',  bindMapImageInputs);
 safeCall('bindBubbleZoom',      bindBubbleZoom);
+safeCall('protectMapboxToken',  protectMapboxToken);
 safeCall('render',              render);
+
+// La colonne de gauche est toujours la carte : fond procédural tant qu'aucun
+// token n'est appliqué, puis Mapbox remplace le fallback.
+safeCall('setBg-map', () => setBg('map'));
+
+if (IS_TAURI){
+  initTauri().catch(err => {
+    console.error('[Tauri] initialisation impossible :', err);
+    toast('Intégration Tauri indisponible : ' + err, true);
+  });
+}
 
 if (localStorage.getItem('mapbox_token')){
   setTimeout(() => safeCall('applyMapboxToken', applyMapboxToken), 100);
