@@ -119,8 +119,9 @@ l'initialisation Tauri et aux points d'entrée/sortie fichiers.
   inline évite le fond blanc que certains WebView appliquent aux filtres SVG
   dans une `<img>` ; les IDs de `defs` sont suffixés par moitié et variante pour
   éviter les collisions. Elle est appelée à la fin de `render()`. Chaque aperçu
-  est enveloppé dans `.sp-scaler` ; `applySidePreviewsZoom()` applique le facteur
-  `bubbleScale` du curseur de zoom, avec clip par cellule.
+  est enveloppé dans `.sp-scaler` ; `applySidePreviewsZoom()` redimensionne les
+  attributs `width`/`height` du SVG (et non un `transform` CSS) pour conserver
+  un rendu vectoriel net, avec clip par cellule.
 - `saveCurrentEtiquettes()` : vérifie via `list_etiquettes` les fichiers
   existants, demande confirmation en cas de conflit, puis écrit `center`,
   `left`, `right` avec un en-tête XML.
