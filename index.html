@@ -217,6 +217,37 @@
       margin-top: 6px
     }
 
+    .save-target {
+      display: grid;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px dashed #30363d;
+      border-radius: 6px;
+      background: #0d1117;
+    }
+
+    .save-target .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.4;
+      color: #79c0ff;
+      word-break: break-all;
+    }
+
+    .save-target .path .lbl {
+      display: block;
+      font-size: 9.5px;
+      color: #7d8590;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 2px;
+      font-family: inherit;
+    }
+
+    .save-target button {
+      width: 100%
+    }
+
     button.primary {
       padding: 11px;
       border-radius: 8px;
@@ -1327,6 +1358,14 @@
 
       <div class="actions">
         <button class="primary" id="btn-download">⬇ Télécharger le SVG</button>
+        <div class="save-target" id="save-target" style="display:none">
+          <div class="path">
+            <span class="lbl">Dossier de sauvegarde</span>
+            <span id="save-target-path">—</span>
+          </div>
+          <button type="button" class="ghost" id="btn-default-dir" style="display:none"
+            title="Revenir au répertoire partagé etiquettes">↩ Dossier par défaut</button>
+        </div>
       </div>
     </aside>
 
@@ -3224,8 +3263,70 @@ ${inner}
        27. INTÉGRATION TAURI — fichiers et watcher
        ===================================================================== */
     const ETIQUETTE_VARIANTS = ['center', 'left', 'right'];
+    const SAVE_DIR_KEY = 'geotag_last_save_dir';
     let etiquettesRefreshTimer = null;
     let selectedEtiquette = null;
+    let etiquettesRoot = null;
+    let saveTargetDir = null;
+
+    // Les chemins sont comparés de façon insensible à la casse (macOS et
+    // Windows), avec une frontière de séparateur pour éviter le faux positif
+    // « /etiquettes2 » sous « /etiquettes ».
+    function normalizeDirPath(value) {
+      return String(value || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    }
+
+    function isUnderEtiquettes(dir) {
+      if (!dir || !etiquettesRoot) return true;
+      const target = normalizeDirPath(dir).toLowerCase();
+      const root = normalizeDirPath(etiquettesRoot).toLowerCase();
+      return target === root || target.startsWith(root + '/');
+    }
+
+    function saveTargetLabel() {
+      const dir = saveTargetDir || etiquettesRoot;
+      if (!dir) return '—';
+      if (etiquettesRoot && isUnderEtiquettes(dir)) {
+        const root = normalizeDirPath(etiquettesRoot);
+        const target = normalizeDirPath(dir);
+        return target.toLowerCase() === root.toLowerCase()
+          ? 'etiquettes/ (racine)'
+          : 'etiquettes/' + target.slice(root.length + 1);
+      }
+      return dir;
+    }
+
+    function updateSaveTargetUI() {
+      const panel = $('save-target');
+      const pathEl = $('save-target-path');
+      const defaultBtn = $('btn-default-dir');
+      if (!panel || !pathEl || !defaultBtn) return;
+
+      if (!IS_TAURI) { panel.style.display = 'none'; return; }
+
+      panel.style.display = '';
+      pathEl.textContent = saveTargetLabel();
+      pathEl.title = saveTargetDir || etiquettesRoot || '';
+      const outside = !!saveTargetDir && !isUnderEtiquettes(saveTargetDir);
+      defaultBtn.style.display = outside ? '' : 'none';
+    }
+
+    function restoreSaveTarget() {
+      try {
+        const saved = localStorage.getItem(SAVE_DIR_KEY);
+        saveTargetDir = saved && saved.trim() ? saved.trim() : null;
+      } catch (e) {
+        saveTargetDir = null;
+      }
+    }
+
+    function persistSaveTarget(dir) {
+      saveTargetDir = dir || null;
+      try {
+        if (saveTargetDir) localStorage.setItem(SAVE_DIR_KEY, saveTargetDir);
+        else localStorage.removeItem(SAVE_DIR_KEY);
+      } catch (e) { /* stockage indisponible : mémorisation de session seulement */ }
+    }
 
     function tauriInvoke(cmd, args) {
       return window.__TAURI__.core.invoke(cmd, args);
@@ -3373,9 +3474,26 @@ ${inner}
         name: `${o.fullSlug}${FIELD_SEP}${variant}.svg`
       }));
 
+      let chosen;
+      try {
+        chosen = await tauriInvoke('pick_directory', {
+          defaultPath: saveTargetDir || etiquettesRoot || null
+        });
+      } catch (e) {
+        toast('Sélection du dossier impossible : ' + e, true);
+        return;
+      }
+      if (!chosen) {
+        toast('Enregistrement annulé');
+        return;
+      }
+
+      persistSaveTarget(chosen);
+      updateSaveTargetUI();
+
       let existing;
       try {
-        existing = await tauriInvoke('list_etiquettes');
+        existing = await tauriInvoke('list_etiquettes', { dir: chosen });
       } catch (e) {
         toast('Vérification des fichiers impossible : ' + e, true);
         return;
@@ -3398,10 +3516,10 @@ ${inner}
 
       for (const job of jobs) {
         const content = header + standaloneSVG(buildVariantData(o, job.variant));
-        await tauriInvoke('write_etiquette', { name: job.name, content });
+        await tauriInvoke('write_etiquette', { name: job.name, content, dir: chosen });
       }
       await refreshEtiquettesList();
-      toast('3 variantes enregistrées dans etiquettes ✓');
+      toast(`3 variantes enregistrées dans ${saveTargetLabel()} ✓`);
     }
 
     function scheduleEtiquettesRefresh(changedName) {
@@ -3434,11 +3552,14 @@ ${inner}
       const saveBtn = $('btn-download');
       if (saveBtn) {
         saveBtn.textContent = '💾 Enregistrer les 3 variantes';
-        saveBtn.title = 'Écrit centre, gauche et droite dans le répertoire etiquettes';
+        saveBtn.title = 'Choisir un dossier, puis écrire centre, gauche et droite';
       }
 
       try {
         const dir = await tauriInvoke('etiquettes_dir');
+        etiquettesRoot = dir;
+        restoreSaveTarget();
+        updateSaveTargetUI();
         const hint = $('saved-dir-hint');
         if (hint) { hint.textContent = dir; hint.title = dir; }
         console.info('[etiquettes] répertoire :', dir);
@@ -3464,6 +3585,13 @@ ${inner}
     }
     if ($('btn-refresh-etiquettes')) {
       $('btn-refresh-etiquettes').addEventListener('click', () => refreshEtiquettesList());
+    }
+    if ($('btn-default-dir')) {
+      $('btn-default-dir').addEventListener('click', () => {
+        persistSaveTarget(null);
+        updateSaveTargetUI();
+        toast('Dossier par défaut rétabli : ' + saveTargetLabel());
+      });
     }
 
     window.addEventListener('resize', () => {

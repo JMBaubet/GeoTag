@@ -1,5 +1,34 @@
 # Journal des versions — GeoTag
 
+## Non publié — 2026-12-12
+
+### Ajouté
+
+- Sélection du dossier de sauvegarde via un sélecteur natif : les trois
+  variantes peuvent être écrites dans une arborescence libre sous
+  `etiquettes` (ou ailleurs).
+- Mémorisation du dernier dossier utilisé (`localStorage`
+  `geotag_last_save_dir`), proposé comme point de départ au clic suivant.
+- Bouton **Dossier par défaut** affiché lorsque le dossier courant sort de
+  l'arborescence `etiquettes` ; il rétablit la racine partagée.
+- Commande Rust `pick_directory` et paramètre `dir` optionnel sur
+  `list_etiquettes` / `write_etiquette` (`tauri-plugin-dialog` 2, appelé côté
+  Rust).
+- Watcher récursif : `etiquette-changed` porte désormais le chemin relatif à
+  la racine (ex. `cols/2026/x.svg`).
+
+### Modifié
+
+- `write_etiquette` accepte un répertoire cible absolu ; le parent du fichier
+  doit toujours être exactement ce répertoire.
+- Le bouton principal ouvre le sélecteur avant toute vérification de conflit ;
+  une annulation n'écrit rien.
+
+### Tests
+
+- `cargo test` : 9 tests (chemins relatifs d'événements, cible absolue/relative,
+  écriture et lecture dans un sous-dossier).
+
 ## 0.1.0 — 2026-12-11
 
 ### Ajouté

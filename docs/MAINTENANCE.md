@@ -51,6 +51,18 @@ Le slug de base (`#in-slug`) est recalculé à chaque modification du texte ; le
 slug complet et le nom de fichier suivent. Une saisie manuelle du slug est
 écrasée à la prochaine modification du texte.
 
+### Modifier le répertoire de sauvegarde
+
+La racine partagée est calculée par `etiquettes_path()` dans `lib.rs`. Le
+dernier dossier choisi est mémorisé côté frontend dans `localStorage`
+(clé `geotag_last_save_dir`) : `saveCurrentEtiquettes()` ouvre `pick_directory`
+avec ce dossier comme point de départ, puis transmet `dir` à `list_etiquettes`
+et `write_etiquette`. Le bouton « Dossier par défaut » remet `saveTargetDir` à
+`null` et supprime la clé. Pour repartir de zéro, vider cette clé
+(`localStorage.removeItem('geotag_last_save_dir')`) ou modifier
+`etiquettes_path()`. Le watcher doit rester `RecursiveMode::Recursive` pour
+couvrir les sous-dossiers.
+
 ### Ajouter un champ dans la barre latérale
 
 Ajouter le champ dans un `<fieldset>`, l'inclure dans `readOptions()` si sa
@@ -71,6 +83,7 @@ Voir `docs/BRANDING.md` : modifier le SVG source puis `npm run icon`.
 | Carte absente | Vérifier le réseau (CDN Mapbox) et la console WebView. |
 | Icônes MDI absentes | Le catalogue dépend de jsdelivr/GitHub ; un fallback local existe. |
 | `requires rustc 1.92` | `rustup update stable`. |
+| Sélecteur de dossier absent | Vérifier que `tauri_plugin_dialog::init()` est enregistré dans `run()` et que le plugin compile (`cargo check`). |
 | Page blanche | Ouvrir la console : une erreur avant les blocs `GO` interrompt le script. |
 
 Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
@@ -113,6 +126,16 @@ Le chemin retourné par `etiquettes_dir` reste disponible pour le diagnostic
 16. Le nom enregistré respecte
     `<libellé>__<couleur>__<intensité>__<orientation>.svg`
     (ex. `km-10__light-green__500__left.svg`).
+17. « Enregistrer les 3 variantes » ouvre le sélecteur de dossier natif ;
+    « Annuler » n'écrit aucun fichier.
+18. Choisir un sous-dossier de `etiquettes` : les trois SVG y sont écrits ; au
+    clic suivant, le sélecteur s'ouvre sur ce même dossier, y compris après
+    redémarrage.
+19. Choisir un dossier hors de `etiquettes` : le bouton « Dossier par défaut »
+    apparaît ; un clic le masque et rétablit la racine partagée pour la
+    prochaine sauvegarde.
+20. Un fichier créé ou modifié dans un sous-dossier déclenche
+    `etiquette-changed` avec un chemin relatif (`sub/fichier.svg`).
 
 ## 6. Git
 

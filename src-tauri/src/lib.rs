@@ -16,6 +16,7 @@ use std::time::Duration;
 use notify::{Event, EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
 use tauri::{Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 /// Namespace applicatif VisuGPS2, volontairement indépendant de l'identifiant
 /// Tauri de GeoTag : c'est le contrat de partage de fichiers avec le programme
@@ -44,6 +45,24 @@ fn etiquettes_path() -> Result<PathBuf, String> {
     let base = dirs::data_dir()
         .ok_or_else(|| "Répertoire de données utilisateur introuvable".to_string())?;
     Ok(base.join(DATA_NAMESPACE).join(ETIQUETTES_FOLDER))
+}
+
+/// Résout le répertoire cible d'une opération : le répertoire partagé quand
+/// aucun dossier n'est fourni, sinon le dossier choisi par l'utilisateur. Un
+/// chemin relatif est refusé pour éviter toute ambiguïté par rapport au cwd.
+fn resolve_target_dir(dir: Option<String>) -> Result<PathBuf, String> {
+    let Some(dir) = dir
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    else {
+        return etiquettes_path();
+    };
+
+    let path = PathBuf::from(&dir);
+    if !path.is_absolute() {
+        return Err(format!("Répertoire de sauvegarde invalide : « {dir} »"));
+    }
+    Ok(path)
 }
 
 /// Refuse tout nom qui ne peut pas désigner un fichier SVG ordinaire du
@@ -119,10 +138,13 @@ fn write_in_dir(dir: &Path, name: &str, content: &str) -> Result<(), String> {
     fs::write(&path, content).map_err(|e| format!("Écriture impossible de « {name} » : {e}"))
 }
 
-/// Liste triée des fichiers `.svg` du répertoire, créé au besoin.
+/// Liste triée des fichiers `.svg` du répertoire cible, créé au besoin.
+///
+/// `dir` absent → répertoire partagé `etiquettes` ; sinon dossier choisi par
+/// l'utilisateur via `pick_directory`.
 #[tauri::command]
-async fn list_etiquettes() -> Result<Vec<String>, String> {
-    list_in_dir(&etiquettes_path()?)
+async fn list_etiquettes(dir: Option<String>) -> Result<Vec<String>, String> {
+    list_in_dir(&resolve_target_dir(dir)?)
 }
 
 /// Contenu texte d'une étiquette existante.
@@ -131,10 +153,49 @@ async fn read_etiquette(name: String) -> Result<String, String> {
     read_in_dir(&etiquettes_path()?, &name)
 }
 
-/// Écrit (ou remplace) une étiquette dans le répertoire partagé.
+/// Écrit (ou remplace) une étiquette dans le répertoire cible.
 #[tauri::command]
-async fn write_etiquette(name: String, content: String) -> Result<(), String> {
-    write_in_dir(&etiquettes_path()?, &name, &content)
+async fn write_etiquette(
+    name: String,
+    content: String,
+    dir: Option<String>,
+) -> Result<(), String> {
+    write_in_dir(&resolve_target_dir(dir)?, &name, &content)
+}
+
+/// Ouvre le sélecteur de dossier natif et retourne le dossier choisi.
+///
+/// `default_path` sert de point de départ (dernier dossier utilisé) ; il est
+/// ignoré s'il n'existe plus. Un chemin `None` signifie que l'utilisateur a
+/// annulé. La commande est asynchrone : `blocking_pick_folder` ne doit jamais
+/// s'exécuter sur le thread principal.
+#[tauri::command]
+async fn pick_directory(
+    app: tauri::AppHandle,
+    default_path: Option<String>,
+) -> Result<Option<String>, String> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Dossier de sauvegarde des étiquettes");
+
+    if let Some(candidate) = default_path
+        .map(|path| path.trim().to_string())
+        .filter(|path| !path.is_empty())
+    {
+        let candidate = PathBuf::from(candidate);
+        if candidate.is_dir() {
+            dialog = dialog.set_directory(candidate);
+        }
+    }
+
+    match dialog.blocking_pick_folder() {
+        Some(folder) => folder
+            .into_path()
+            .map(|path| Some(path.to_string_lossy().into_owned()))
+            .map_err(|err| format!("Dossier choisi illisible : {err}")),
+        None => Ok(None),
+    }
 }
 
 /// Chemin absolu du répertoire, exposé pour l'affichage et le diagnostic.
@@ -163,7 +224,7 @@ fn spawn_watcher(dir: PathBuf, app: tauri::AppHandle, stop: Arc<AtomicBool>) {
                 }
             };
 
-            if let Err(err) = watcher.watch(&dir, RecursiveMode::NonRecursive) {
+            if let Err(err) = watcher.watch(&dir, RecursiveMode::Recursive) {
                 eprintln!(
                     "[etiquettes] surveillance impossible de {} : {err}",
                     dir.display()
@@ -175,7 +236,7 @@ fn spawn_watcher(dir: PathBuf, app: tauri::AppHandle, stop: Arc<AtomicBool>) {
 
             while !stop.load(Ordering::Relaxed) {
                 match rx.recv_timeout(Duration::from_millis(400)) {
-                    Ok(Ok(event)) => emit_changes(&app, &event),
+                    Ok(Ok(event)) => emit_changes(&app, &event, &dir),
                     Ok(Err(err)) => eprintln!("[etiquettes] erreur notify : {err}"),
                     Err(RecvTimeoutError::Timeout) => {}
                     Err(RecvTimeoutError::Disconnected) => break,
@@ -189,11 +250,11 @@ fn spawn_watcher(dir: PathBuf, app: tauri::AppHandle, stop: Arc<AtomicBool>) {
 }
 
 /// Émet un événement par fichier `.svg` concerné par une création/modification.
-fn emit_changes(app: &tauri::AppHandle, event: &Event) {
+fn emit_changes(app: &tauri::AppHandle, event: &Event, root: &Path) {
     let Some(kind) = change_kind(event) else {
         return;
     };
-    for name in svg_names(event) {
+    for name in svg_names(event, root) {
         let payload = EtiquetteChanged {
             name,
             kind: kind.to_string(),
@@ -213,15 +274,45 @@ fn change_kind(event: &Event) -> Option<&'static str> {
     }
 }
 
-/// Noms de fichiers `.svg` valides portés par un événement notify.
-fn svg_names(event: &Event) -> Vec<String> {
+/// Chemins relatifs (`/` comme séparateur) des fichiers `.svg` valides portés
+/// par un événement notify. Les chemins hors de `root` sont ignorés.
+fn svg_names(event: &Event, root: &Path) -> Vec<String> {
     event
         .paths
         .iter()
-        .filter_map(|path| path.file_name().and_then(|n| n.to_str()))
-        .filter(|name| validate_name(name).is_ok())
-        .map(str::to_string)
+        .filter_map(|path| {
+            let relative = path.strip_prefix(root).ok()?;
+            let name = relative
+                .components()
+                .map(|component| component.as_os_str().to_str())
+                .collect::<Option<Vec<_>>>()?
+                .join("/");
+            validate_relative_svg(&name).then_some(name)
+        })
         .collect()
+}
+
+/// Refuse un chemin relatif qui sortirait de la racine surveillée, traverserait
+/// un composant caché ou ne désignerait pas un fichier `.svg`.
+fn validate_relative_svg(name: &str) -> bool {
+    if name.is_empty() || !name.to_ascii_lowercase().ends_with(".svg") {
+        return false;
+    }
+
+    let mut depth = 0;
+    for component in Path::new(name).components() {
+        match component {
+            std::path::Component::Normal(part) => {
+                let part = part.to_string_lossy();
+                if part.is_empty() || part.starts_with('.') || part.contains(':') {
+                    return false;
+                }
+                depth += 1;
+            }
+            _ => return false,
+        }
+    }
+    depth > 0
 }
 
 /// Point d'entrée appelé par `main.rs`.
@@ -231,6 +322,7 @@ pub fn run() {
     let stop_for_setup = Arc::clone(&stop);
 
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(WatcherControl {
             stop: Arc::clone(&stop),
         })
@@ -254,6 +346,7 @@ pub fn run() {
             list_etiquettes,
             read_etiquette,
             write_etiquette,
+            pick_directory,
             etiquettes_dir
         ])
         .build(tauri::generate_context!())
@@ -369,19 +462,67 @@ mod tests {
 
     #[test]
     fn filters_svg_paths_only() {
+        let root = Path::new("/tmp/etiquettes");
         let evt = event(
             EventKind::Create(CreateKind::File),
             &[
-                "/tmp/a.svg",
-                "/tmp/b.txt",
-                "/tmp/sub/c.SVG",
-                "/tmp/.hidden.svg",
-                "/tmp/.DS_Store",
+                "/tmp/etiquettes/a.svg",
+                "/tmp/etiquettes/b.txt",
+                "/tmp/etiquettes/sub/c.SVG",
+                "/tmp/etiquettes/.hidden.svg",
+                "/tmp/etiquettes/.DS_Store",
+                "/tmp/elsewhere/d.svg",
             ],
         );
         assert_eq!(
-            svg_names(&evt),
-            vec!["a.svg".to_string(), "c.SVG".to_string()]
+            svg_names(&evt, root),
+            vec!["a.svg".to_string(), "sub/c.SVG".to_string()]
         );
+    }
+
+    #[test]
+    fn validates_relative_event_paths() {
+        for name in ["a.svg", "sub/a.svg", "a/b/c.SVG"] {
+            assert!(validate_relative_svg(name), "devrait accepter {name}");
+        }
+        for name in [
+            "",
+            "a.txt",
+            "../a.svg",
+            "sub/../../a.svg",
+            ".hidden/a.svg",
+            "a/.b.svg",
+            "C:/a.svg",
+        ] {
+            assert!(!validate_relative_svg(name), "devrait refuser {name:?}");
+        }
+    }
+
+    #[test]
+    fn accepts_absolute_target_dirs_only() {
+        let dir = temp_dir("target");
+        let resolved =
+            resolve_target_dir(Some(dir.to_string_lossy().into_owned())).expect("chemin absolu");
+        assert_eq!(resolved, dir);
+
+        assert!(resolve_target_dir(Some("relative/etiquettes".to_string())).is_err());
+        assert!(resolve_target_dir(Some("   ".to_string())).is_ok());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn writes_and_lists_in_subdirectories() {
+        let root = temp_dir("subdir");
+        let sub = root.join("cols").join("2026");
+
+        write_in_dir(&sub, "col.svg", "<svg/>").expect("écriture dans un sous-dossier");
+        assert_eq!(list_in_dir(&sub).expect("liste"), vec!["col.svg"]);
+        assert_eq!(read_in_dir(&sub, "col.svg").expect("lecture"), "<svg/>");
+
+        // Le parent du fichier doit rester exactement le dossier cible.
+        assert!(read_in_dir(&sub, "../col.svg").is_err());
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -15,9 +15,12 @@ de fichiers partagés avec VisuGPS2.
   carte chargée.
 - Colonne d'aperçus 20 % : les trois variantes sur damier puis sur fond blanc,
   avec le zoom synchronisé à celui de la carte.
-- Enregistrement des **trois variantes** dans le répertoire partagé
-  `.../com.jean-marc.baubet.visugps2/etiquettes`, avec confirmation si des
-  fichiers existent déjà.
+- Enregistrement des **trois variantes** dans le dossier choisi via un
+  sélecteur natif, sous l'arborescence partagée
+  `.../com.jean-marc.baubet.visugps2/etiquettes` ou ailleurs ; le dernier
+  dossier utilisé est mémorisé et proposé par défaut, et un bouton
+  **Dossier par défaut** apparaît lorsque le dossier courant sort de
+  l'arborescence partagée. Confirmation si des fichiers existent déjà.
 - Noms de fichiers structurés :
   `<libellé>__<couleur>__<intensité>__<orientation>.svg`
   (ex. `km-10__light-green__500__left.svg`).
