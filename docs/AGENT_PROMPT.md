@@ -113,5 +113,8 @@ sur **1421** pour cohabiter avec VisuGPS2, qui utilise 1420.
 
 ## Première action attendue
 
-Lis les documents listés, confirme en quelques lignes ta compréhension de
-l'architecture et des contraintes, puis attends la demande.
+Lis les documents listés.
+
+## demande
+
+
